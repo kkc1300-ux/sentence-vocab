@@ -1,0 +1,1394 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>문장으로 외우는 영어 단어장</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#4f6df5">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="문장 단어장">
+<style>
+  :root {
+    --bg: #f6f7fb; --card: #fff; --ink: #1f2430; --sub: #6b7280; --line: #e5e7eb;
+    --main: #4f6df5; --main-soft: #eef1ff; --ok: #16a34a; --ok-soft: #e8f7ee; --no: #e2563b; --no-soft: #fdecea;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif; }
+  header { position: sticky; top: 0; z-index: 5; background: var(--card); border-bottom: 1px solid var(--line); }
+  .bar { max-width: 720px; margin: 0 auto; display: flex; align-items: center; gap: 8px; padding: 10px 16px; }
+  .bar h1 { font-size: 17px; margin: 0 auto 0 0; }
+  nav button { border: 0; background: none; padding: 8px 12px; border-radius: 8px; font-size: 15px; color: var(--sub); cursor: pointer; }
+  nav button.on { background: var(--main-soft); color: var(--main); font-weight: 700; }
+  main { max-width: 720px; margin: 0 auto; padding: 18px 16px 60px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 20px; }
+  .muted { color: var(--sub); font-size: 14px; }
+  .btn { border: 1px solid var(--line); background: var(--card); color: var(--ink); padding: 10px 16px;
+    border-radius: 10px; font-size: 15px; cursor: pointer; }
+  .btn:hover { border-color: var(--main); }
+  .btn.main { background: var(--main); border-color: var(--main); color: #fff; }
+  .btn.ok { background: var(--ok); border-color: var(--ok); color: #fff; }
+  .btn.no { background: var(--no); border-color: var(--no); color: #fff; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .spread { justify-content: space-between; }
+  select { padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); font-size: 14px; background: var(--card); }
+
+  /* 홈 */
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 18px; }
+  .stat { text-align: center; padding: 14px 8px; }
+  .stat b { display: block; font-size: 24px; color: var(--main); }
+  .topics { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+  .topic { cursor: pointer; padding: 16px; }
+  .topic:hover { border-color: var(--main); }
+  .topic .em { font-size: 26px; }
+  .topic h3 { margin: 6px 0 4px; font-size: 17px; }
+  .prog { height: 8px; background: var(--line); border-radius: 99px; overflow: hidden; margin: 10px 0 6px; }
+  .prog i { display: block; height: 100%; background: var(--ok); }
+  .topic .row { margin-top: 10px; }
+  .topic .btn { padding: 6px 10px; font-size: 13px; }
+
+  /* 문장 보기 */
+  .sent-en { font-size: 28px; line-height: 1.7; margin: 14px 0 6px; font-weight: 600; }
+  .tok { cursor: pointer; border-bottom: 2px dotted var(--main); padding: 0 1px; border-radius: 4px; }
+  .tok:hover, .tok.sel { background: var(--main-soft); }
+  .tok.known { border-bottom-color: var(--ok); }
+  .sent-ko { font-size: 18px; color: var(--sub); min-height: 28px; }
+  .sent-ko.hide { filter: blur(6px); cursor: pointer; user-select: none; }
+  .words { display: grid; gap: 8px; margin-top: 18px; }
+  .w { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; cursor: pointer; }
+  .w.sel { border-color: var(--main); background: var(--main-soft); }
+  .w .en { font-weight: 700; font-size: 17px; min-width: 96px; }
+  .w .pos { font-size: 12px; color: var(--main); background: var(--main-soft); padding: 2px 6px; border-radius: 6px; }
+  .w .ko { flex: 1; }
+  .w .chk { font-size: 13px; color: var(--sub); }
+  .w .chk.on { color: var(--ok); font-weight: 700; }
+  .spk { border: 0; background: var(--main-soft); color: var(--main); width: 36px; height: 36px; border-radius: 50%; cursor: pointer; font-size: 16px; flex: none; }
+  .nav-row { margin-top: 18px; }
+
+  /* 단어 카드 */
+  .flip { perspective: 1000px; height: 300px; cursor: pointer; margin: 14px 0; }
+  .flip-in { position: relative; width: 100%; height: 100%; transition: transform .45s; transform-style: preserve-3d; }
+  .flip.back .flip-in { transform: rotateY(180deg); }
+  .face { position: absolute; inset: 0; backface-visibility: hidden; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; text-align: center; padding: 20px; }
+  .face.b { transform: rotateY(180deg); }
+  .face .big { font-size: 44px; font-weight: 700; }
+  .face .mean { font-size: 30px; font-weight: 700; margin: 6px 0 14px; }
+  .ex { font-size: 16px; margin: 4px 0; }
+  .ex mark { background: #fff2b3; padding: 0 2px; border-radius: 3px; }
+  .ex small { display: block; color: var(--sub); }
+  .badge { font-size: 12px; padding: 3px 8px; border-radius: 99px; }
+  .badge.ok { background: var(--ok-soft); color: var(--ok); }
+  .badge.no { background: var(--no-soft); color: var(--no); }
+  .judge { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .judge .btn { padding: 14px; font-size: 16px; }
+  .done { text-align: center; padding: 40px 20px; }
+  .done .big { font-size: 48px; }
+  .kbd { font-size: 12px; color: var(--sub); text-align: center; margin-top: 12px; }
+  @media (max-width: 480px) { .sent-en { font-size: 23px; } .face .big { font-size: 36px; } .bar h1 { font-size: 15px; } }
+
+  /* 2단계: 홈 복습 */
+  .cta { display: grid; grid-template-columns: 2fr 1fr; gap: 10px; margin-bottom: 14px; }
+  .cta .btn { padding: 16px; font-size: 16px; font-weight: 700; }
+  .boxes { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-bottom: 18px; }
+  .box { text-align: center; padding: 8px 4px; border-radius: 10px; background: var(--card); border: 1px solid var(--line); font-size: 12px; color: var(--sub); }
+  .box b { display: block; font-size: 18px; color: var(--ink); }
+  .box.b5 b { color: var(--ok); }
+  nav .cnt { display: inline-block; min-width: 18px; margin-left: 3px; padding: 0 5px; border-radius: 99px; background: var(--no); color: #fff; font-size: 11px; line-height: 18px; }
+  .btn:disabled { opacity: .45; cursor: default; }
+
+  /* 퀴즈 */
+  .seg { display: inline-flex; background: var(--line); border-radius: 10px; padding: 3px; }
+  .seg button { border: 0; background: none; padding: 7px 12px; border-radius: 8px; font-size: 14px; cursor: pointer; color: var(--sub); }
+  .seg button.on { background: var(--card); color: var(--main); font-weight: 700; }
+  .blank { display: inline-block; min-width: 80px; border-bottom: 3px solid var(--main); text-align: center; color: var(--main); }
+  .blank.ok { color: var(--ok); border-color: var(--ok); }
+  .blank.no { color: var(--no); border-color: var(--no); }
+  .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 18px; }
+  .choice { padding: 14px; font-size: 18px; font-weight: 600; }
+  .choice.ok { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); }
+  .choice.no { background: var(--no-soft); border-color: var(--no); color: var(--no); }
+  .fb { margin-top: 14px; padding: 12px 14px; border-radius: 12px; font-size: 16px; }
+  .fb.ok { background: var(--ok-soft); color: var(--ok); }
+  .fb.no { background: var(--no-soft); color: var(--no); }
+  .answer { min-height: 62px; border: 2px dashed var(--line); border-radius: 12px; padding: 10px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 14px 0; }
+  .answer.ok { border-color: var(--ok); background: var(--ok-soft); }
+  .answer.no { border-color: var(--no); background: var(--no-soft); }
+  .pool { display: flex; flex-wrap: wrap; gap: 8px; min-height: 46px; }
+  .tile { border: 1px solid var(--line); background: var(--card); border-bottom-width: 3px; padding: 8px 14px; border-radius: 10px; font-size: 18px; cursor: pointer; }
+  .tile:hover { border-color: var(--main); }
+  .tail { font-size: 20px; font-weight: 700; }
+
+  /* 오답노트 */
+  .sec-h { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin: 22px 0 10px; }
+  .sec-h h2 { font-size: 18px; margin: 0; }
+  .item { display: flex; align-items: center; gap: 10px; padding: 12px; border-bottom: 1px solid var(--line); }
+  .item:last-child { border-bottom: 0; }
+  .item .grow { flex: 1; }
+  .item .x { border: 0; background: none; color: var(--sub); font-size: 18px; cursor: pointer; }
+  .item .times { color: var(--no); font-size: 13px; font-weight: 700; }
+  .list { padding: 4px 8px; }
+
+  /* 3단계: 목표·통계 */
+  .goal { margin-bottom: 14px; padding: 14px 16px; }
+  .goal .prog { height: 10px; }
+  .chart { display: flex; align-items: flex-end; gap: 6px; height: 160px; position: relative; padding-top: 8px; }
+  .chart .col { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; height: 100%; }
+  .chart .bar-ok { background: var(--ok); border-radius: 4px 4px 0 0; }
+  .chart .bar-no { background: #f3a594; }
+  .chart .bar-ok + .bar-no, .chart .col > .bar-no:first-child { border-radius: 4px 4px 0 0; }
+  .chart .goal-line { position: absolute; left: 0; right: 0; border-top: 2px dashed var(--main); opacity: .5; }
+  .chart-x { display: flex; gap: 6px; margin-top: 6px; }
+  .chart-x span { flex: 1; text-align: center; font-size: 11px; color: var(--sub); }
+  .chart-x span.t { color: var(--main); font-weight: 700; }
+  .legend { display: flex; gap: 14px; font-size: 12px; color: var(--sub); margin-top: 10px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
+  table.tp { width: 100%; border-collapse: collapse; font-size: 14px; }
+  table.tp th, table.tp td { padding: 10px 6px; border-bottom: 1px solid var(--line); text-align: left; }
+  table.tp th { color: var(--sub); font-weight: 600; font-size: 13px; }
+  table.tp .prog { margin: 4px 0 0; height: 6px; }
+  h2.st { font-size: 17px; margin: 24px 0 10px; }
+
+  /* 듣고 쓰기 */
+  .dict-in { width: 100%; font-size: 22px; padding: 14px; border: 2px solid var(--line); border-radius: 12px; margin-top: 16px; font-family: inherit; }
+  .dict-in:focus { outline: none; border-color: var(--main); }
+  .dict-in.ok { border-color: var(--ok); background: var(--ok-soft); }
+  .dict-in.no { border-color: var(--no); background: var(--no-soft); }
+  .miss { color: var(--no); text-decoration: underline wavy; font-weight: 700; }
+  .stats.four { grid-template-columns: repeat(4, 1fr); }
+  @media (max-width: 520px) {
+    nav button { padding: 6px 7px; font-size: 14px; }
+    .bar h1 span { display: none; }
+    .stats.four { grid-template-columns: repeat(2, 1fr); }
+    .boxes { grid-template-columns: repeat(3, 1fr); }
+    .cta { grid-template-columns: 1fr; }
+  }
+
+  /* 4단계: 관리 */
+  .fl { display: block; margin: 12px 0; font-size: 14px; color: var(--sub); }
+  .inp { display: block; width: 100%; margin-top: 6px; padding: 11px 12px; font-size: 16px; border: 1px solid var(--line); border-radius: 10px; font-family: inherit; color: var(--ink); background: var(--card); }
+  .inp:focus { outline: none; border-color: var(--main); }
+  table.ed { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px; }
+  table.ed th { text-align: left; color: var(--sub); font-weight: 600; font-size: 12px; padding: 6px 4px; }
+  table.ed td { padding: 4px; border-top: 1px solid var(--line); }
+  table.ed tr.off td:not(:first-child) { opacity: .4; }
+  table.ed input[type=text], table.ed select { width: 100%; padding: 7px 8px; border: 1px solid var(--line); border-radius: 8px; font-size: 14px; font-family: inherit; }
+  table.ed input[type=checkbox] { width: 18px; height: 18px; }
+  table.ed .fm { font-weight: 700; white-space: nowrap; }
+  .flash { background: var(--ok-soft); color: var(--ok); padding: 10px 14px; border-radius: 10px; margin-bottom: 12px; font-weight: 600; }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <h1>📘<span> 문장 단어장</span></h1>
+    <nav>
+      <button data-view="home">홈</button>
+      <button data-view="sentence">문장</button>
+      <button data-view="cards">카드</button>
+      <button data-view="quiz">퀴즈</button>
+      <button data-view="wrong">오답<span id="wbadge"></span></button>
+      <button data-view="stats">통계</button>
+      <button data-view="manage" title="문장 추가 · 백업 · 앱 설치">⚙️</button>
+    </nav>
+  </div>
+</header>
+<main id="app"></main>
+
+<script>
+/* ===== 데이터 =====
+   단어 형식: "문장속형태>기본형:뜻:품사"  (형태와 기본형이 같으면 "기본형:뜻:품사")
+   품사: 명=명사, 동=동사, 형=형용사, 부=부사, 전=전치사, 대=대명사, 조=조동사, 의=의문사 */
+const TOPICS = {
+  daily:   { name: '일상',   em: '🏠' },
+  food:    { name: '음식',   em: '🍎' },
+  school:  { name: '학교',   em: '🏫' },
+  family:  { name: '가족',   em: '👨‍👩‍👧' },
+  weather: { name: '날씨',   em: '☀️' },
+  travel:  { name: '여행',   em: '✈️' },
+  shopping:{ name: '쇼핑',   em: '🛍️' },
+  feelings:{ name: '감정',   em: '😊' },
+  animals: { name: '동물',   em: '🐶' },
+  hobbies: { name: '취미',   em: '🎨' },
+};
+const POS = { 명:'명사', 동:'동사', 형:'형용사', 부:'부사', 전:'전치사', 대:'대명사', 조:'조동사', 의:'의문사', 접:'접속사' };
+
+const RAW = [
+  ['daily', 'I wash my face every morning.', '나는 매일 아침 세수를 한다.',
+    'wash:씻다:동, my:나의:대, face:얼굴:명, every:매~, 모든:형, morning:아침:명'],
+  ['daily', 'She reads a book before bed.', '그녀는 자기 전에 책을 읽는다.',
+    'she:그녀:대, reads>read:읽다:동, book:책:명, before:~전에:전, bed:침대:명'],
+  ['daily', 'We clean the room together.', '우리는 함께 방을 청소한다.',
+    'we:우리:대, clean:청소하다:동, room:방:명, together:함께:부'],
+  ['daily', 'He brushes his teeth after lunch.', '그는 점심 후에 이를 닦는다.',
+    'he:그:대, brushes>brush:닦다, 솔질하다:동, his:그의:대, teeth>tooth:이, 치아:명, after:~후에:전, lunch:점심:명'],
+  ['daily', 'I go to sleep at ten.', '나는 10시에 자러 간다.',
+    'go:가다:동, sleep:잠:명, ten:10, 열:명'],
+
+  ['food', 'I drink water every morning.', '나는 매일 아침 물을 마신다.',
+    'drink:마시다:동, water:물:명, every:매~, 모든:형, morning:아침:명'],
+  ['food', 'My mother makes delicious soup.', '우리 엄마는 맛있는 수프를 만드신다.',
+    'my:나의:대, mother:어머니:명, makes>make:만들다:동, delicious:맛있는:형, soup:수프:명'],
+  ['food', 'Apples are sweet and fresh.', '사과는 달콤하고 신선하다.',
+    'apples>apple:사과:명, sweet:달콤한:형, fresh:신선한:형'],
+  ['food', 'We eat dinner at home.', '우리는 집에서 저녁을 먹는다.',
+    'we:우리:대, eat:먹다:동, dinner:저녁 식사:명, home:집:명'],
+  ['food', 'Can I have some bread?', '빵 좀 먹어도 될까요?',
+    'can:~할 수 있다, ~해도 된다:조, have:가지다, 있다, 먹다:동, some:약간의, 조금:형, bread:빵:명'],
+
+  ['school', 'The teacher is very kind.', '선생님은 매우 친절하시다.',
+    'teacher:선생님:명, very:매우:부, kind:친절한:형'],
+  ['school', 'I study English every day.', '나는 매일 영어를 공부한다.',
+    'study:공부하다:동, english:영어:명, every:매~, 모든:형, day:날, 하루:명'],
+  ['school', 'My friend sits next to me.', '내 친구는 내 옆에 앉는다.',
+    'my:나의:대, friend:친구:명, sits>sit:앉다:동, next:옆의, 다음의:형, me:나를, 나:대'],
+  ['school', 'Open your book, please.', '책을 펴 주세요.',
+    'open:열다, 펴다:동, your:너의, 당신의:대, book:책:명, please:제발, ~해 주세요:부'],
+  ['school', 'We have a test tomorrow.', '우리는 내일 시험이 있다.',
+    'we:우리:대, have:가지다, 있다, 먹다:동, test:시험:명, tomorrow:내일:부'],
+
+  ['family', 'My father works at a bank.', '우리 아빠는 은행에서 일하신다.',
+    'my:나의:대, father:아버지:명, works>work:일하다:동, bank:은행:명'],
+  ['family', 'I love my little sister.', '나는 내 여동생을 사랑한다.',
+    'love:사랑하다, 아주 좋아하다:동, my:나의:대, little:어린, 작은:형, sister:여자 형제(언니, 누나, 여동생):명'],
+  ['family', 'Our family lives in a small house.', '우리 가족은 작은 집에 산다.',
+    'our:우리의:대, family:가족:명, lives>live:살다:동, small:작은:형, house:집:명'],
+  ['family', 'My grandmother tells funny stories.', '우리 할머니는 재미있는 이야기를 해 주신다.',
+    'my:나의:대, grandmother:할머니:명, tells>tell:말하다, 이야기하다:동, funny:재미있는, 웃긴:형, stories>story:이야기:명'],
+  ['family', 'My brother plays soccer after school.', '우리 형은 방과 후에 축구를 한다.',
+    'my:나의:대, brother:남자 형제(형, 오빠, 남동생):명, plays>play:(운동·악기를) 하다, 놀다:동, soccer:축구:명, after:~후에:전, school:학교:명'],
+
+  ['weather', 'It is sunny today.', '오늘은 화창하다.',
+    'sunny:화창한, 맑은:형, today:오늘:부'],
+  ['weather', 'It rains a lot in summer.', '여름에는 비가 많이 온다.',
+    'rains>rain:비가 오다:동, lot:많음 (a lot 많이):명, summer:여름:명'],
+  ['weather', 'The wind is cold in winter.', '겨울에는 바람이 차다.',
+    'wind:바람:명, cold:추운, 차가운:형, winter:겨울:명'],
+  ['weather', 'I need an umbrella.', '나는 우산이 필요하다.',
+    'need:필요하다:동, umbrella:우산:명'],
+  ['weather', 'The sky is blue and clear.', '하늘이 파랗고 맑다.',
+    'sky:하늘:명, blue:파란:형, clear:맑은, 깨끗한:형'],
+
+  ['travel', 'Where is the station?', '역이 어디에 있나요?',
+    'where:어디에:의, station:역:명'],
+  ['travel', 'I want to buy a ticket.', '나는 표를 사고 싶다.',
+    'want:원하다:동, buy:사다:동, ticket:표, 티켓:명'],
+  ['travel', 'We take the bus to the beach.', '우리는 버스를 타고 해변에 간다.',
+    'we:우리:대, take:타다, 가져가다, (사진을) 찍다:동, bus:버스:명, beach:해변:명'],
+  ['travel', 'This hotel is clean and quiet.', '이 호텔은 깨끗하고 조용하다.',
+    'this:이, 이것:대, hotel:호텔:명, clean:깨끗한:형, quiet:조용한:형'],
+  ['travel', 'How much is this bag?', '이 가방은 얼마예요?',
+    'how:어떻게, 얼마나:의, much:많은 (how much 얼마):형, this:이, 이것:대, bag:가방:명'],
+];
+
+/* 3단계에서 늘어난 문장 70개 (주제별로 이어 붙임) */
+RAW.push(
+  ['daily', 'I watch TV after dinner.', '나는 저녁을 먹고 TV를 본다.',
+    'watch:보다:동, tv:텔레비전:명, after:~후에:전, dinner:저녁 식사:명'],
+  ['daily', 'My room is always clean.', '내 방은 항상 깨끗하다.',
+    'my:나의:대, room:방:명, always:항상:부, clean:깨끗한:형'],
+  ['daily', 'I usually walk to school.', '나는 보통 걸어서 학교에 간다.',
+    'usually:보통, 대개:부, walk:걷다:동, school:학교:명'],
+  ['daily', 'She cooks breakfast every day.', '그녀는 매일 아침밥을 만든다.',
+    'she:그녀:대, cooks>cook:요리하다:동, breakfast:아침 식사:명, every:매~, 모든:형, day:날, 하루:명'],
+  ['daily', 'He opens the window in the morning.', '그는 아침에 창문을 연다.',
+    'he:그:대, opens>open:열다, 펴다:동, window:창문:명, morning:아침:명'],
+
+  ['food', 'I like chicken and rice.', '나는 닭고기와 밥을 좋아한다.',
+    'like:좋아하다:동, chicken:닭고기, 닭:명, rice:밥, 쌀:명'],
+  ['food', 'This milk is cold.', '이 우유는 차갑다.',
+    'this:이, 이것:대, milk:우유:명, cold:추운, 차가운:형'],
+  ['food', 'He is hungry now.', '그는 지금 배가 고프다.',
+    'he:그:대, hungry:배고픈:형, now:지금:부'],
+  ['food', 'We buy fruit at the market.', '우리는 시장에서 과일을 산다.',
+    'we:우리:대, buy:사다:동, fruit:과일:명, market:시장:명'],
+  ['food', 'The cake smells good.', '케이크 냄새가 좋다.',
+    'cake:케이크:명, smells>smell:냄새가 나다:동, good:좋은:형'],
+
+  ['school', 'I forgot my homework.', '나는 숙제를 잊어버렸다.',
+    'forgot>forget:잊다:동, my:나의:대, homework:숙제:명'],
+  ['school', 'Our class starts at nine.', '우리 수업은 9시에 시작한다.',
+    'our:우리의:대, class:수업, 반:명, starts>start:시작하다:동, nine:9, 아홉:명'],
+  ['school', 'Please write your name here.', '여기에 이름을 써 주세요.',
+    'please:제발, ~해 주세요:부, write:쓰다:동, your:너의, 당신의:대, name:이름:명, here:여기에:부'],
+  ['school', 'The library is very quiet.', '도서관은 매우 조용하다.',
+    'library:도서관:명, very:매우:부, quiet:조용한:형'],
+  ['school', 'He asks a good question.', '그는 좋은 질문을 한다.',
+    'he:그:대, asks>ask:묻다:동, good:좋은:형, question:질문:명'],
+
+  ['family', 'My uncle has a big dog.', '우리 삼촌은 큰 개를 키운다.',
+    'my:나의:대, uncle:삼촌:명, has>have:가지다, 있다, 먹다:동, big:큰:형, dog:개:명'],
+  ['family', 'We visit our grandparents on Sunday.', '우리는 일요일에 조부모님을 찾아뵌다.',
+    'we:우리:대, visit:방문하다:동, our:우리의:대, grandparents:조부모님:명, sunday:일요일:명'],
+  ['family', 'My parents are very busy.', '우리 부모님은 매우 바쁘시다.',
+    'my:나의:대, parents:부모님:명, very:매우:부, busy:바쁜:형'],
+  ['family', 'I help my mom at home.', '나는 집에서 엄마를 돕는다.',
+    'help:돕다:동, my:나의:대, mom:엄마:명, home:집:명'],
+  ['family', 'Her baby is so cute.', '그녀의 아기는 정말 귀엽다.',
+    'her:그녀의:대, baby:아기:명, so:정말, 아주:부, cute:귀여운:형'],
+
+  ['weather', 'It is very hot today.', '오늘은 매우 덥다.',
+    'very:매우:부, hot:더운, 뜨거운:형, today:오늘:부'],
+  ['weather', 'Look at the snow outside!', '밖에 내리는 눈 좀 봐!',
+    'look:보다, ~해 보이다:동, snow:눈:명, outside:밖에:부'],
+  ['weather', 'The weather is nice in spring.', '봄에는 날씨가 좋다.',
+    'weather:날씨:명, nice:좋은, 멋진:형, spring:봄:명'],
+  ['weather', 'Leaves fall in autumn.', '가을에는 나뭇잎이 떨어진다.',
+    'leaves>leaf:나뭇잎:명, fall:떨어지다:동, autumn:가을:명'],
+  ['weather', 'It is cloudy and windy.', '날씨가 흐리고 바람이 분다.',
+    'cloudy:흐린, 구름 낀:형, windy:바람 부는:형'],
+
+  ['travel', 'Our plane leaves at noon.', '우리 비행기는 정오에 떠난다.',
+    'our:우리의:대, plane:비행기:명, leaves>leave:떠나다:동, noon:정오, 낮 12시:명'],
+  ['travel', 'I need a map of the city.', '나는 도시 지도가 필요하다.',
+    'need:필요하다:동, map:지도:명, city:도시:명'],
+  ['travel', 'Turn left at the corner.', '모퉁이에서 왼쪽으로 도세요.',
+    'turn:돌다:동, left:왼쪽으로:부, corner:모퉁이:명'],
+  ['travel', 'The museum opens at ten.', '박물관은 10시에 문을 연다.',
+    'museum:박물관:명, opens>open:열다, 펴다:동, ten:10, 열:명'],
+  ['travel', 'We stay in a nice hotel.', '우리는 좋은 호텔에 머문다.',
+    'we:우리:대, stay:머무르다:동, nice:좋은, 멋진:형, hotel:호텔:명'],
+
+  ['shopping', 'How much are these shoes?', '이 신발은 얼마예요?',
+    'how:어떻게, 얼마나:의, much:많은 (how much 얼마):형, these>this:이, 이것:대, shoes>shoe:신발:명'],
+  ['shopping', 'I want a red shirt.', '나는 빨간 셔츠를 원한다.',
+    'want:원하다:동, red:빨간:형, shirt:셔츠:명'],
+  ['shopping', 'This store is open until nine.', '이 가게는 9시까지 문을 연다.',
+    'this:이, 이것:대, store:가게:명, open:열려 있는:형, until:~까지:전, nine:9, 아홉:명'],
+  ['shopping', 'These pants are too long.', '이 바지는 너무 길다.',
+    'these>this:이, 이것:대, pants:바지:명, too:너무:부, long:긴:형'],
+  ['shopping', 'Do you have a smaller size?', '더 작은 사이즈 있나요?',
+    'you:너, 당신:대, have:가지다, 있다, 먹다:동, smaller>small:작은:형, size:크기, 사이즈:명'],
+  ['shopping', 'I pay with cash.', '나는 현금으로 계산한다.',
+    'pay:지불하다, 계산하다:동, with:~으로, ~와 함께:전, cash:현금:명'],
+  ['shopping', 'The price is too high.', '가격이 너무 비싸다.',
+    'price:가격:명, too:너무:부, high:높은:형'],
+  ['shopping', 'She bought a new hat.', '그녀는 새 모자를 샀다.',
+    'she:그녀:대, bought>buy:사다:동, new:새로운:형, hat:모자:명'],
+  ['shopping', 'This bag is cheap but nice.', '이 가방은 싸지만 좋다.',
+    'this:이, 이것:대, bag:가방:명, cheap:싼:형, but:하지만:접, nice:좋은, 멋진:형'],
+  ['shopping', 'I am looking for a gift.', '나는 선물을 찾고 있다.',
+    'looking>look:보다, ~해 보이다:동, gift:선물:명'],
+
+  ['feelings', 'I am very happy today.', '나는 오늘 정말 행복하다.',
+    'very:매우:부, happy:행복한:형, today:오늘:부'],
+  ['feelings', 'She feels sad.', '그녀는 슬프다.',
+    'she:그녀:대, feels>feel:느끼다:동, sad:슬픈:형'],
+  ['feelings', 'He is angry with me.', '그는 나에게 화가 났다.',
+    'he:그:대, angry:화난:형, with:~으로, ~와 함께:전, me:나를, 나:대'],
+  ['feelings', 'I am tired after work.', '나는 일이 끝나면 피곤하다.',
+    'tired:피곤한:형, after:~후에:전, work:일, 직장:명'],
+  ['feelings', 'We are excited about the trip.', '우리는 여행 때문에 신이 났다.',
+    'we:우리:대, excited:신난, 들뜬:형, about:~에 대해:전, trip:여행:명'],
+  ['feelings', 'My friend looks worried.', '내 친구는 걱정스러워 보인다.',
+    'my:나의:대, friend:친구:명, looks>look:보다, ~해 보이다:동, worried:걱정하는:형'],
+  ['feelings', 'I feel sorry for him.', '나는 그가 안됐다고 느낀다.',
+    'feel:느끼다:동, sorry:미안한, 안된:형, him:그를:대'],
+  ['feelings', 'They are proud of their son.', '그들은 아들을 자랑스러워한다.',
+    'they:그들:대, proud:자랑스러운:형, their:그들의:대, son:아들:명'],
+  ['feelings', 'The movie was scary.', '그 영화는 무서웠다.',
+    'movie:영화:명, scary:무서운:형'],
+  ['feelings', 'I am sorry, I am late.', '미안해, 내가 늦었어.',
+    'sorry:미안한, 안된:형, late:늦은:형'],
+
+  ['animals', 'The cat sleeps on the sofa.', '고양이가 소파 위에서 잔다.',
+    'cat:고양이:명, sleeps>sleep:자다:동, sofa:소파:명'],
+  ['animals', 'Dogs like to run.', '개는 달리는 것을 좋아한다.',
+    'dogs>dog:개:명, like:좋아하다:동, run:달리다:동'],
+  ['animals', 'A bird is singing in the tree.', '새 한 마리가 나무에서 노래하고 있다.',
+    'bird:새:명, singing>sing:노래하다:동, tree:나무:명'],
+  ['animals', 'The elephant is very big.', '코끼리는 매우 크다.',
+    'elephant:코끼리:명, very:매우:부, big:큰:형'],
+  ['animals', 'Rabbits have long ears.', '토끼는 귀가 길다.',
+    'rabbits>rabbit:토끼:명, have:가지다, 있다, 먹다:동, long:긴:형, ears>ear:귀:명'],
+  ['animals', 'Fish live in the water.', '물고기는 물속에 산다.',
+    'fish:물고기:명, live:살다:동, water:물:명'],
+  ['animals', 'I feed my puppy every day.', '나는 매일 강아지에게 밥을 준다.',
+    'feed:먹이를 주다:동, my:나의:대, puppy:강아지:명, every:매~, 모든:형, day:날, 하루:명'],
+  ['animals', 'The lion is a strong animal.', '사자는 힘센 동물이다.',
+    'lion:사자:명, strong:강한, 힘센:형, animal:동물:명'],
+  ['animals', 'Monkeys can climb trees.', '원숭이는 나무를 오를 수 있다.',
+    'monkeys>monkey:원숭이:명, can:~할 수 있다, ~해도 된다:조, climb:오르다:동, trees>tree:나무:명'],
+  ['animals', 'The horse runs fast.', '말은 빨리 달린다.',
+    'horse:말:명, runs>run:달리다:동, fast:빠르게:부'],
+
+  ['hobbies', 'I like to draw pictures.', '나는 그림 그리는 것을 좋아한다.',
+    'like:좋아하다:동, draw:그리다:동, pictures>picture:그림, 사진:명'],
+  ['hobbies', 'He plays the guitar well.', '그는 기타를 잘 친다.',
+    'he:그:대, plays>play:(운동·악기를) 하다, 놀다:동, guitar:기타:명, well:잘:부'],
+  ['hobbies', 'We watch movies on weekends.', '우리는 주말마다 영화를 본다.',
+    'we:우리:대, watch:보다:동, movies>movie:영화:명, weekends>weekend:주말:명'],
+  ['hobbies', 'My sister loves dancing.', '우리 언니는 춤추는 것을 아주 좋아한다.',
+    'my:나의:대, sister:여자 형제(언니, 누나, 여동생):명, loves>love:사랑하다, 아주 좋아하다:동, dancing>dance:춤추다:동'],
+  ['hobbies', 'I read comic books at night.', '나는 밤에 만화책을 읽는다.',
+    'read:읽다:동, comic:만화의:형, books>book:책:명, night:밤:명'],
+  ['hobbies', 'She swims in the pool.', '그녀는 수영장에서 수영한다.',
+    'she:그녀:대, swims>swim:수영하다:동, pool:수영장:명'],
+  ['hobbies', "Let's play a game together.", '같이 게임하자.',
+    'play:(운동·악기를) 하다, 놀다:동, game:게임, 경기:명, together:함께:부'],
+  ['hobbies', 'I take pictures with my camera.', '나는 내 카메라로 사진을 찍는다.',
+    'take:타다, 가져가다, (사진을) 찍다:동, pictures>picture:그림, 사진:명, with:~으로, ~와 함께:전, my:나의:대, camera:카메라:명'],
+  ['hobbies', 'My dad goes fishing on Saturday.', '우리 아빠는 토요일에 낚시하러 가신다.',
+    'my:나의:대, dad:아빠:명, goes>go:가다:동, fishing:낚시:명, saturday:토요일:명'],
+  ['hobbies', 'Singing makes me happy.', '노래하면 나는 행복해진다.',
+    'singing>sing:노래하다:동, makes>make:만들다:동, me:나를, 나:대, happy:행복한:형'],
+);
+
+/* ===== 데이터 가공 ===== */
+// 뜻 안에 쉼표가 있으므로 "단어:" 패턴 앞에서 나눈다
+function parseWords(str) {
+  const parts = str.split(/,\s*(?=[a-z'>]+:)/i);
+  return parts.map(p => {
+    const bits = p.split(':');
+    const pos = bits.pop().trim();
+    const head = bits.shift().trim();
+    const meaning = bits.join(':').trim();
+    const [form, lemma] = head.includes('>') ? head.split('>') : [head, head];
+    return { form: form.toLowerCase(), lemma: lemma.toLowerCase(), meaning, pos };
+  });
+}
+
+const BUILTIN = RAW.map(([topic, en, ko, w], i) => ({ id: i, topic, en, ko, words: parseWords(w) }));
+TOPICS.mine = { name: '내 문장', em: '✏️' };
+
+// 기본 문장 + 내가 추가한 문장(state.custom)으로 문장·단어 목록을 만든다. 문장을 추가/수정하면 다시 부른다.
+let SENTENCES = [], SID = {}, WORDS = {}, WORD_LIST = [], ALL_FORMS = [];
+function rebuildData() {
+  const custom = (state.custom || []).map(c => ({ id: c.id, topic: c.topic, en: c.en, ko: c.ko, custom: true,
+    words: c.words.map(w => ({ form: w.form, lemma: w.lemma, meaning: w.meaning, pos: w.pos })) }));
+  SENTENCES = BUILTIN.concat(custom);
+  SID = {}; SENTENCES.forEach(s => SID[s.id] = s);
+  // 단어 사전: 기본형+품사로 하나의 카드
+  WORDS = {};
+  SENTENCES.forEach(s => s.words.forEach(w => {
+    const key = w.lemma + '|' + w.pos;
+    w.key = key;
+    if (!WORDS[key]) WORDS[key] = { key, lemma: w.lemma, meaning: w.meaning, pos: w.pos, uses: [] };
+    if (!WORDS[key].uses.some(u => u.sid === s.id)) WORDS[key].uses.push({ sid: s.id, form: w.form });
+  }));
+  WORD_LIST = Object.values(WORDS);
+  ALL_FORMS = [...new Map(SENTENCES.flatMap(s => s.words).map(w => [w.form, w])).values()];
+}
+
+/* ===== 저장 + 간격 반복(라이트너 5단계) =====
+   단어 기록 srs[key] = { box: 0~5, due: 'YYYY-MM-DD', ok: 맞힌 수, no: 틀린 수 }
+   box 0 = 틀림(오늘 다시) · box 1~5 = 외운 단계. 맞히면 한 칸 위로, 틀리면 0으로 */
+const STORE = 'sentence-vocab-v1';
+const INTERVAL = [1, 2, 4, 7, 15];  // 상자 1~5에 올라간 뒤 다음 복습까지 걸리는 날짜
+function load() { try { return JSON.parse(localStorage.getItem(STORE) || '{}'); } catch (e) { return {}; } }
+const defaultState = () => ({
+  srs: {}, wrong: {}, wrongSent: {}, seen: {},
+  sIdx: 0, sTopic: 'all', cTopic: 'all', cMode: 'due', qTopic: 'all', qMode: 'blank', dLevel: 'word',
+  log: {},   // 날짜별 학습 기록 { 'YYYY-MM-DD': { n: 푼 문제, ok: 맞힌 문제, nw: 새로 시작한 단어 } }
+  goal: 20,  // 하루 목표 문제 수
+  custom: [], // 내가 추가한 문장 [{ id: 'c1', topic, en, ko, words: [{ form, lemma, meaning, pos }] }]
+  customSeq: 0,
+});
+let state = Object.assign(defaultState(), load());
+const save = () => {
+  try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) { /* 저장 불가 환경 */ }
+  updateBadge();
+};
+
+function today(d = new Date()) {
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+}
+function addDays(n) { const d = new Date(); d.setDate(d.getDate() + n); return today(d); }
+
+function logAnswer(ok, newWord) {
+  const d = today();
+  const L = state.log[d] || (state.log[d] = { n: 0, ok: 0, nw: 0 });
+  L.n++; if (ok) L.ok++; if (newWord) L.nw++;
+}
+function streak() {
+  let n = 0; const d = new Date();
+  if (!state.log[today(d)]) d.setDate(d.getDate() - 1);   // 오늘 아직 안 했으면 어제부터 센다
+  while (state.log[today(d)]) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+const todayLog = () => state.log[today()] || { n: 0, ok: 0, nw: 0 };
+
+// 1단계 기록(known) 옮기기
+if (state.known) {
+  Object.keys(state.known).forEach(k => {
+    if (state.known[k] && !state.srs[k]) state.srs[k] = { box: 1, due: today(), ok: 1, no: 0 };
+  });
+  delete state.known;
+  if (state.cMode === 'unknown') state.cMode = 'due';
+}
+
+rebuildData();
+
+const boxOf = k => state.srs[k] ? state.srs[k].box : -1;   // -1 = 새 단어
+const isKnown = k => boxOf(k) >= 1;
+const isDue = k => !!state.srs[k] && state.srs[k].due <= today();
+
+function grade(k, ok) {
+  const isNew = !state.srs[k];
+  const r = state.srs[k] || { box: 0, ok: 0, no: 0, due: today() };
+  if (ok) {
+    r.ok++;
+    delete state.wrong[k];
+    // 복습 날짜가 안 된 단어를 또 맞힌 경우엔 단계를 올리지 않는다
+    if (isNew || r.due <= today()) {
+      const top = r.box === 5;
+      r.box = Math.min(5, r.box + 1);
+      r.due = addDays(top ? 30 : INTERVAL[r.box - 1]);
+    }
+  } else {
+    r.no++; r.box = 0; r.due = today();
+    state.wrong[k] = (state.wrong[k] || 0) + 1;
+  }
+  state.srs[k] = r;
+  logAnswer(ok, isNew);
+  save();
+}
+function setKnown(k, on) {
+  if (on) {
+    if (!isKnown(k)) state.srs[k] = Object.assign(state.srs[k] || { ok: 0, no: 0 }, { box: 1, due: addDays(1) });
+    delete state.wrong[k];
+  } else {
+    delete state.srs[k];
+  }
+  save();
+}
+
+/* ===== 발음 (Web Speech API) ===== */
+let voice = null;
+function pickVoice() {
+  const vs = speechSynthesis.getVoices().filter(v => v.lang && v.lang.startsWith('en'));
+  voice = vs.find(v => v.lang === 'en-US' && /Google|Natural|Samantha|Aria|Jenny/.test(v.name))
+       || vs.find(v => v.lang === 'en-US') || vs[0] || null;
+}
+if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+function speak(text, slow) {
+  if (!('speechSynthesis' in window)) return alert('이 브라우저는 발음 듣기를 지원하지 않아요.');
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'en-US'; if (voice) u.voice = voice; u.rate = slow ? 0.6 : 0.9;
+  speechSynthesis.speak(u);
+}
+
+/* ===== 공통 ===== */
+const $app = document.getElementById('app');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const topicOpts = sel => `<option value="all"${sel==='all'?' selected':''}>전체 주제</option>` +
+  topicEntries().map(([k, t]) => `<option value="${k}"${sel===k?' selected':''}>${t.em} ${t.name}</option>`).join('');
+const wordsOfTopic = t => WORD_LIST.filter(w => t === 'all' || w.uses.some(u => SID[u.sid].topic === t));
+const topicEntries = () => Object.entries(TOPICS).filter(([k]) => SENTENCES.some(s => s.topic === k));
+const sentsOfTopic = t => SENTENCES.filter(s => t === 'all' || s.topic === t);
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const tokens = en => en.match(/[A-Za-z']+|[^A-Za-z']+/g);
+function highlight(en, form) {
+  return tokens(en).map(t => t.toLowerCase() === form ? `<mark>${esc(t)}</mark>` : esc(t)).join('');
+}
+function updateBadge() {
+  const n = Object.keys(state.wrong).length + Object.keys(state.wrongSent).length;
+  const b = document.getElementById('wbadge');
+  if (b) b.innerHTML = n ? `<span class="cnt">${n}</span>` : '';
+}
+
+let view = 'home';
+function go(v) {
+  view = v;
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.view === v));
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+  ({ home: renderHome, sentence: renderSentence, cards: startCards, quiz: () => startQuiz('topic'), wrong: renderWrong, stats: renderStats, manage: renderManage })[v]();
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => go(b.dataset.view));
+
+/* ===== 홈 ===== */
+function renderHome() {
+  const knownCnt = WORD_LIST.filter(w => isKnown(w.key)).length;
+  const dueCnt = WORD_LIST.filter(w => isDue(w.key)).length;
+  const newCnt = WORD_LIST.filter(w => !state.srs[w.key]).length;
+  const wrongCnt = Object.keys(state.wrong).length + Object.keys(state.wrongSent).length;
+  const box = [0, 1, 2, 3, 4, 5].map(b => WORD_LIST.filter(w => boxOf(w.key) === b).length);
+  const seenCnt = Object.keys(state.seen).length;
+  $app.innerHTML = `
+    <div class="stats">
+      <div class="card stat"><b>${seenCnt}/${SENTENCES.length}</b><span class="muted">본 문장</span></div>
+      <div class="card stat"><b>${knownCnt}/${WORD_LIST.length}</b><span class="muted">외운 단어</span></div>
+      <div class="card stat"><b>${dueCnt}</b><span class="muted">오늘 복습</span></div>
+    </div>
+    <div class="cta">
+      ${dueCnt
+        ? `<button class="btn main" onclick="openCards('all','due')">📅 오늘 복습 ${dueCnt}개 시작</button>`
+        : `<button class="btn main" onclick="openCards('all','new')" ${newCnt ? '' : 'disabled'}>✨ 오늘 복습 끝! 새 단어 외우기</button>`}
+      <button class="btn" onclick="go('wrong')">📝 오답노트 ${wrongCnt}</button>
+    </div>
+    <div class="card goal">
+      <div class="row spread"><b>🎯 오늘 목표</b><span class="muted">🔥 ${streak()}일 연속 학습</span></div>
+      <div class="prog"><i style="width:${Math.min(100, todayLog().n / state.goal * 100)}%"></i></div>
+      <div class="muted">${todayLog().n} / ${state.goal}문제 ${todayLog().n >= state.goal ? '· 달성! 🎉' : ''} · 오늘 새로 시작한 단어 ${todayLog().nw}개</div>
+    </div>
+    <div class="boxes" title="맞히면 오른쪽 상자로, 틀리면 '다시'로 돌아가요">
+      <div class="box"><b>${newCnt}</b>새 단어</div>
+      <div class="box"><b style="color:var(--no)">${box[0]}</b>다시</div>
+      ${[1, 2, 3, 4].map(b => `<div class="box"><b>${box[b]}</b>${b}단계 · ${INTERVAL[b - 1]}일</div>`).join('')}
+    </div>
+    <p class="muted" style="margin-top:-8px">5단계(완전 암기): <b style="color:var(--ok)">${box[5]}</b>개 · 맞히면 1→2→4→7→15일 뒤에 다시 나와요.</p>
+    <div class="topics">
+      ${topicEntries().map(([k, t]) => {
+        const ws = wordsOfTopic(k), kn = ws.filter(w => isKnown(w.key)).length;
+        const ss = sentsOfTopic(k), sn = ss.filter(s => state.seen[s.id]).length;
+        return `<div class="card topic">
+          <div class="em">${t.em}</div><h3>${t.name}</h3>
+          <div class="prog"><i style="width:${ws.length ? kn / ws.length * 100 : 0}%"></i></div>
+          <div class="muted">문장 ${sn}/${ss.length} · 단어 ${kn}/${ws.length}</div>
+          <div class="row">
+            <button class="btn" onclick="openSentences('${k}')">문장</button>
+            <button class="btn" onclick="openCards('${k}','all')">카드</button>
+            <button class="btn main" onclick="openQuiz('${k}')">퀴즈</button>
+          </div></div>`;
+      }).join('')}
+    </div>
+    <div class="row" style="margin-top:22px;justify-content:flex-end">
+      <button class="btn" onclick="resetAll()">학습 기록 초기화</button>
+    </div>`;
+}
+function openSentences(t) { state.sTopic = t; state.sIdx = 0; save(); go('sentence'); }
+function openCards(t, mode) { state.cTopic = t; if (mode) state.cMode = mode; save(); go('cards'); }
+function openQuiz(t) { state.qTopic = t; save(); go('quiz'); }
+function resetAll() {
+  if (!confirm('외운 단어, 복습 일정, 오답노트, 학습 통계, 본 문장 기록을 모두 지울까요?')) return;
+  state.srs = {}; state.wrong = {}; state.wrongSent = {}; state.seen = {}; state.log = {}; save(); renderHome();
+}
+
+/* ===== 문장 보기 ===== */
+let selKey = null, showKo = false;
+function renderSentence() {
+  const list = sentsOfTopic(state.sTopic);
+  if (state.sIdx >= list.length) state.sIdx = 0;
+  const s = list[state.sIdx];
+  state.seen[s.id] = true; save();
+  const byForm = {}; s.words.forEach(w => byForm[w.form] = w);
+  const enHtml = tokens(s.en).map(tok => {
+    const w = byForm[tok.toLowerCase()];
+    if (!w) return esc(tok);
+    const cls = ['tok', isKnown(w.key) ? 'known' : '', selKey === w.key ? 'sel' : ''].join(' ');
+    return `<span class="${cls}" data-key="${w.key}" data-form="${esc(tok)}">${esc(tok)}</span>`;
+  }).join('');
+  const t = TOPICS[s.topic];
+  $app.innerHTML = `
+    <div class="row spread">
+      <select onchange="state.sTopic=this.value;state.sIdx=0;save();renderSentence()">${topicOpts(state.sTopic)}</select>
+      <span class="muted">${state.sIdx + 1} / ${list.length}</span>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <span class="badge ok">${t.em} ${t.name}</span>
+      <div class="sent-en">${enHtml}</div>
+      <div class="sent-ko ${showKo ? '' : 'hide'}" onclick="showKo=true;renderSentence()" title="눌러서 해석 보기">${esc(s.ko)}</div>
+      <div class="row" style="margin-top:14px">
+        <button class="btn main" onclick="speak(SID['${s.id}'].en)">🔊 듣기</button>
+        <button class="btn" onclick="speak(SID['${s.id}'].en, true)">🐢 천천히</button>
+        <button class="btn" onclick="showKo=!showKo;renderSentence()">${showKo ? '해석 숨기기' : '해석 보기'}</button>
+      </div>
+      <div class="words">
+        ${s.words.map(w => `
+          <div class="w ${selKey === w.key ? 'sel' : ''}" data-key="${w.key}" data-form="${w.form}">
+            <button class="spk" title="발음 듣기">🔊</button>
+            <span class="en">${esc(w.form)}${w.form !== w.lemma ? ` <span class="muted">(${esc(w.lemma)})</span>` : ''}</span>
+            <span class="pos">${POS[w.pos] || w.pos}</span>
+            <span class="ko">${esc(w.meaning)}</span>
+            <span class="chk ${isKnown(w.key) ? 'on' : ''}" data-toggle="${w.key}">${isKnown(w.key) ? '✔ 외움' : '○ 외움'}</span>
+          </div>`).join('')}
+      </div>
+    </div>
+    <div class="row spread nav-row">
+      <button class="btn" onclick="moveSent(-1)">← 이전</button>
+      <button class="btn" onclick="openQuiz('${s.topic}')">이 주제 퀴즈</button>
+      <button class="btn main" onclick="moveSent(1)">다음 →</button>
+    </div>
+    <div class="kbd">키보드: ← → 이동 · 스페이스 듣기 · 단어를 누르면 발음과 뜻이 표시돼요</div>`;
+
+  $app.querySelectorAll('.tok, .w').forEach(el => el.onclick = e => {
+    const tg = e.target.closest('[data-toggle]');
+    if (tg) { const k = tg.dataset.toggle; setKnown(k, !isKnown(k)); renderSentence(); return; }
+    selKey = el.dataset.key; speak(el.dataset.form); renderSentence();
+  });
+}
+function moveSent(d) {
+  const n = sentsOfTopic(state.sTopic).length;
+  state.sIdx = (state.sIdx + d + n) % n; selKey = null; showKo = false; save(); renderSentence();
+}
+
+/* ===== 단어 카드 ===== */
+const CARD_MODES = { due: '오늘 복습', new: '새 단어', wrong: '오답 단어', all: '모든 단어' };
+let deck = [], cIdx = 0, flipped = false, result = { ok: 0, no: 0 }, roundWrong = [];
+function startCards(customDeck) {
+  if (Array.isArray(customDeck)) deck = shuffle(customDeck.slice());
+  else {
+    let ws = wordsOfTopic(state.cTopic);
+    const m = state.cMode;
+    if (m === 'due') ws = ws.filter(w => isDue(w.key));
+    else if (m === 'new') ws = ws.filter(w => !state.srs[w.key]);
+    else if (m === 'wrong') ws = ws.filter(w => state.wrong[w.key]);
+    deck = shuffle(ws.slice());
+    if (m === 'due') deck.sort((a, b) => boxOf(a.key) - boxOf(b.key));  // 낮은 단계부터
+  }
+  cIdx = 0; flipped = false; result = { ok: 0, no: 0 }; roundWrong = [];
+  renderCard();
+}
+function cardHeader() {
+  return `<div class="row spread">
+    <div class="row">
+      <select onchange="state.cTopic=this.value;save();startCards()">${topicOpts(state.cTopic)}</select>
+      <select onchange="state.cMode=this.value;save();startCards()">
+        ${Object.entries(CARD_MODES).map(([k, v]) => `<option value="${k}"${state.cMode===k?' selected':''}>${v}</option>`).join('')}
+      </select>
+    </div>
+    <span class="muted">${Math.min(cIdx + 1, deck.length)} / ${deck.length}</span>
+  </div>`;
+}
+function boxBadge(k) {
+  const b = boxOf(k);
+  if (b < 0) return '<span class="badge no">새 단어</span>';
+  if (b === 0) return '<span class="badge no">다시 외울 단어</span>';
+  return `<span class="badge ok">${b}단계${b === 5 ? ' · 완전 암기' : ''}</span>`;
+}
+function renderCard() {
+  if (!deck.length) {
+    const msg = { due: ['✅', '오늘 복습할 단어가 없어요!', 'new', '새 단어 외우기'],
+                  new: ['🎉', '새 단어를 모두 시작했어요!', 'due', '오늘 복습 보기'],
+                  wrong: ['👍', '틀린 단어가 없어요!', 'all', '모든 단어 보기'],
+                  all: ['📭', '단어가 없어요.', 'all', '전체 주제'] }[state.cMode];
+    $app.innerHTML = cardHeader() + `<div class="card done" style="margin-top:14px">
+      <div class="big">${msg[0]}</div><h2>${msg[1]}</h2>
+      <button class="btn main" onclick="state.cMode='${msg[2]}';save();startCards()">${msg[3]}</button></div>`;
+    return;
+  }
+  if (cIdx >= deck.length) {
+    $app.innerHTML = cardHeader() + `<div class="card done" style="margin-top:14px">
+      <div class="big">👏</div><h2>한 바퀴 끝!</h2>
+      <p>알아요 <b style="color:var(--ok)">${result.ok}</b> · 몰라요 <b style="color:var(--no)">${result.no}</b></p>
+      <div class="row" style="justify-content:center">
+        ${roundWrong.length ? `<button class="btn main" onclick="startCards(roundWrong)">모르는 단어 ${roundWrong.length}개 다시</button>` : ''}
+        <button class="btn" onclick="startQuiz('topic')">퀴즈 풀기</button>
+        <button class="btn" onclick="go('home')">홈으로</button>
+      </div></div>`;
+    return;
+  }
+  const w = deck[cIdx];
+  const exs = w.uses.slice(0, 2).map(u => {
+    const s = SID[u.sid];
+    return `<div class="ex">${highlight(s.en, u.form)}<small>${esc(s.ko)}</small></div>`;
+  }).join('');
+  $app.innerHTML = cardHeader() + `
+    <div class="flip ${flipped ? 'back' : ''}" onclick="flipCard()">
+      <div class="flip-in">
+        <div class="card face">
+          ${boxBadge(w.key)}
+          <div class="big" style="margin:14px 0">${esc(w.lemma)}</div>
+          <button class="spk" onclick="event.stopPropagation();speak(deck[cIdx].lemma)">🔊</button>
+          <p class="muted">눌러서 뜻 보기</p>
+        </div>
+        <div class="card face b">
+          <div class="row"><b style="font-size:22px">${esc(w.lemma)}</b><span class="badge ok">${POS[w.pos] || w.pos}</span></div>
+          <div class="mean">${esc(w.meaning)}</div>
+          ${exs}
+          ${w.uses.length > 2 ? `<p class="muted">외 ${w.uses.length - 2}개 문장에서도 나와요</p>` : ''}
+        </div>
+      </div>
+    </div>
+    <div class="judge">
+      <button class="btn no" onclick="judge(false)">😵 몰라요</button>
+      <button class="btn ok" onclick="judge(true)">😊 알아요</button>
+    </div>
+    <div class="kbd">키보드: 스페이스 뒤집기 · ← 몰라요 · → 알아요 · P 발음</div>`;
+}
+function flipCard() {
+  flipped = !flipped;
+  document.querySelector('.flip').classList.toggle('back', flipped);
+  if (flipped) speak(deck[cIdx].lemma);
+}
+function judge(ok) {
+  if (cIdx >= deck.length) return;
+  const w = deck[cIdx];
+  grade(w.key, ok);
+  if (ok) result.ok++; else { result.no++; roundWrong.push(w); }
+  cIdx++; flipped = false; renderCard();
+}
+
+/* ===== 퀴즈: 빈칸 채우기 / 문장 배열 ===== */
+const QUIZ_N = 10;
+let quiz = { list: [], i: 0, score: 0, answered: false, correct: false, choice: -1, picked: [], src: 'topic' };
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+
+function makeBlank(s, w) {
+  const toks = tokens(s.en);
+  const at = toks.findIndex(t => t.toLowerCase() === w.form);
+  const ans = toks[at];
+  const inSent = new Set(toks.map(t => t.toLowerCase()));
+  const pool = ALL_FORMS.filter(x => !inSent.has(x.form) && x.lemma !== w.lemma);
+  let others = shuffle(pool.filter(x => x.pos === w.pos)).slice(0, 3);
+  if (others.length < 3) others = others.concat(shuffle(pool.filter(x => x.pos !== w.pos)).slice(0, 3 - others.length));
+  const first = at === 0;
+  const opts = shuffle([ans, ...others.map(x => first ? cap(x.form) : x.form)]);
+  return { type: 'blank', s, w, toks, at, ans, opts };
+}
+function makeOrder(s) {
+  const words = s.en.match(/[A-Za-z']+/g);
+  const tail = (s.en.match(/[^A-Za-z']+$/) || [''])[0].trim();
+  let order = words.map((_, i) => i);
+  for (let tries = 0; tries < 10 && words.length > 1; tries++) {
+    shuffle(order);
+    if (order.some((v, i) => words[v] !== words[i])) break;
+  }
+  return { type: 'order', s, words, tail, order };
+}
+
+function startQuiz(src) {
+  quiz.src = src || 'topic';
+  const wrongOnly = quiz.src === 'wrong';
+  const wordMode = state.qMode === 'blank' || (state.qMode === 'dict' && state.dLevel === 'word');
+  if (wordMode) {
+    const prio = k => state.wrong[k] ? 0 : isDue(k) ? 1 : !state.srs[k] ? 2 : 3;
+    let pairs = [];
+    (wrongOnly ? SENTENCES : sentsOfTopic(state.qTopic)).forEach(s => s.words.forEach(w => {
+      if (!wrongOnly || state.wrong[w.key]) pairs.push({ s, w });
+    }));
+    pairs = shuffle(pairs).sort((a, b) => prio(a.w.key) - prio(b.w.key));
+    const used = new Set();
+    pairs = pairs.filter(p => !used.has(p.w.key) && used.add(p.w.key));
+    quiz.list = pairs.slice(0, QUIZ_N).map(p => state.qMode === 'blank' ? makeBlank(p.s, p.w) : { type: 'dictw', s: p.s, w: p.w });
+  } else {
+    const ss = wrongOnly ? SENTENCES.filter(s => state.wrongSent[s.id]) : sentsOfTopic(state.qTopic);
+    quiz.list = shuffle(ss.slice()).slice(0, QUIZ_N).map(s => state.qMode === 'order' ? makeOrder(s) : { type: 'dicts', s });
+  }
+  Object.assign(quiz, { i: 0, score: 0 });
+  resetQ();
+  renderQuiz();
+}
+function resetQ() { Object.assign(quiz, { answered: false, correct: false, choice: -1, picked: [], input: '', played: false }); }
+function setQMode(m) { state.qMode = m; save(); startQuiz(quiz.src); }
+
+function quizHeader() {
+  const n = quiz.list.length;
+  return `<div class="row spread">
+    <div class="row">
+      ${quiz.src === 'wrong'
+        ? `<span class="badge no">📝 오답 복습</span><button class="btn" style="padding:6px 10px" onclick="startQuiz('topic')">주제로 돌아가기</button>`
+        : `<select onchange="state.qTopic=this.value;save();startQuiz('topic')">${topicOpts(state.qTopic)}</select>`}
+      <div class="seg">
+        <button class="${state.qMode==='blank'?'on':''}" onclick="setQMode('blank')">빈칸 채우기</button>
+        <button class="${state.qMode==='order'?'on':''}" onclick="setQMode('order')">문장 배열</button>
+        <button class="${state.qMode==='dict'?'on':''}" onclick="setQMode('dict')">듣고 쓰기</button>
+      </div>
+      ${state.qMode === 'dict' ? `<div class="seg">
+        <button class="${state.dLevel==='word'?'on':''}" onclick="state.dLevel='word';setQMode('dict')">단어</button>
+        <button class="${state.dLevel==='sent'?'on':''}" onclick="state.dLevel='sent';setQMode('dict')">문장</button>
+      </div>` : ''}
+    </div>
+    <span class="muted">${Math.min(quiz.i + 1, n)} / ${n} · 맞힘 ${quiz.score}</span>
+  </div>`;
+}
+function renderQuiz() {
+  const n = quiz.list.length;
+  if (!n) {
+    $app.innerHTML = quizHeader() + `<div class="card done" style="margin-top:14px"><div class="big">👍</div>
+      <h2>${quiz.src === 'wrong' ? '복습할 오답이 없어요!' : '문제가 없어요.'}</h2></div>`;
+    return;
+  }
+  if (quiz.i >= n) {
+    const pct = Math.round(quiz.score / n * 100);
+    $app.innerHTML = quizHeader() + `<div class="card done" style="margin-top:14px">
+      <div class="big">${pct >= 80 ? '🏆' : pct >= 50 ? '💪' : '📚'}</div>
+      <h2>${n}문제 중 ${quiz.score}문제 맞힘 (${pct}점)</h2>
+      <p class="muted">틀린 문제는 오답노트에 모였어요.</p>
+      <div class="row" style="justify-content:center">
+        <button class="btn main" onclick="startQuiz(quiz.src)">한 번 더</button>
+        <button class="btn" onclick="setQMode('${nextMode()}')">${QMODE_NAME[nextMode()]} 해보기</button>
+        <button class="btn" onclick="go('wrong')">오답노트</button>
+      </div></div>`;
+    return;
+  }
+  const q = quiz.list[quiz.i];
+  $app.innerHTML = quizHeader() + (q.type === 'blank' ? blankHtml(q) : q.type === 'order' ? orderHtml(q) : dictHtml(q));
+  if (q.type.startsWith('dict') && !quiz.answered) {
+    const inp = document.getElementById('dictIn');
+    inp.focus();
+    inp.oninput = () => { quiz.input = inp.value; };
+    if (!quiz.played) { quiz.played = true; playQ(); }
+  }
+}
+const QMODE_NAME = { blank: '빈칸 채우기', order: '문장 배열', dict: '듣고 쓰기' };
+const nextMode = () => ({ blank: 'order', order: 'dict', dict: 'blank' })[state.qMode];
+function markSentence(id, ok) {
+  if (ok) { quiz.score++; delete state.wrongSent[id]; }
+  else state.wrongSent[id] = (state.wrongSent[id] || 0) + 1;
+  logAnswer(ok, false);
+  save();
+}
+
+/* ----- 듣고 쓰기 ----- */
+const norm = t => t.toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/[^a-z'\s]/g, ' ').split(/\s+/).filter(Boolean);
+function playQ(slow) {
+  const q = quiz.list[quiz.i];
+  speak(q.type === 'dictw' ? q.w.lemma : q.s.en, slow);
+}
+// 정답 문장에서 틀리거나 빠뜨린 단어를 빨간색으로 (최장 공통 부분열 비교)
+function diffHtml(en, input) {
+  const orig = en.match(/[A-Za-z']+/g), a = orig.map(w => w.toLowerCase()), b = norm(input);
+  const L = Array.from({ length: a.length + 1 }, () => Array(b.length + 1).fill(0));
+  for (let i = a.length - 1; i >= 0; i--)
+    for (let j = b.length - 1; j >= 0; j--)
+      L[i][j] = a[i] === b[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  const hit = new Set();
+  for (let i = 0, j = 0; i < a.length && j < b.length;) {
+    if (a[i] === b[j]) { hit.add(i); i++; j++; }
+    else if (L[i + 1][j] >= L[i][j + 1]) i++; else j++;
+  }
+  return orig.map((w, k) => hit.has(k) ? esc(w) : `<span class="miss">${esc(w)}</span>`).join(' ')
+    + esc((en.match(/[^A-Za-z']+$/) || [''])[0].trim());
+}
+function dictHtml(q) {
+  const isW = q.type === 'dictw';
+  let fb = '';
+  if (quiz.answered) {
+    if (quiz.correct) fb = '정답! 🎉';
+    else if (isW) fb = `정답은 <b>${esc(q.w.lemma)}</b>` + (quiz.input.trim() ? ` <span class="muted">(내 답: ${esc(quiz.input)})</span>` : '');
+    else fb = `정답: ${diffHtml(q.s.en, quiz.input)}<div class="muted" style="margin-top:4px">빨간 단어를 틀렸거나 빠뜨렸어요.</div>`;
+  }
+  return `<div class="card" style="margin-top:12px">
+    <span class="muted">${isW ? '발음을 듣고 단어를 쓰세요' : '문장을 듣고 그대로 쓰세요 (대소문자·문장부호는 상관없어요)'}</span>
+    <div class="row" style="margin:16px 0 10px">
+      <button class="btn main" onclick="playQ()">🔊 듣기</button>
+      <button class="btn" onclick="playQ(true)">🐢 천천히</button>
+    </div>
+    <div class="sent-ko">힌트: ${isW ? `${esc(q.w.meaning)} <span class="pos" style="font-size:12px;color:var(--main)">${POS[q.w.pos] || ''}</span>` : esc(q.s.ko)}</div>
+    <input id="dictIn" class="dict-in ${quiz.answered ? (quiz.correct ? 'ok' : 'no') : ''}" autocomplete="off" autocapitalize="off"
+      spellcheck="false" lang="en" placeholder="${isW ? '단어를 입력하세요' : '문장을 입력하세요'}" value="${esc(quiz.input)}" ${quiz.answered ? 'disabled' : ''}>
+    ${quiz.answered ? `<div class="fb ${quiz.correct ? 'ok' : 'no'}">${fb}</div>
+      ${isW ? `<div class="ex" style="margin-top:10px">${highlight(q.s.en, q.w.form)}<small>${esc(q.s.ko)}</small></div>` : ''}
+      <div class="row" style="margin-top:12px;justify-content:space-between">
+        <button class="btn" onclick="playQ()">🔊 다시 듣기</button>
+        <button class="btn main" onclick="nextQ()">다음 →</button>
+      </div>`
+    : `<div class="row" style="margin-top:14px;justify-content:space-between">
+        <button class="btn" onclick="checkDict(true)">모르겠어요</button>
+        <button class="btn main" onclick="checkDict()">확인</button>
+      </div>`}
+  </div>
+  <div class="kbd">키보드: Enter 확인 / 다음 · 영어 입력 상태(한/영)를 확인하세요</div>`;
+}
+function checkDict(giveUp) {
+  const q = quiz.list[quiz.i];
+  if (quiz.answered) return;
+  const v = giveUp ? '' : (document.getElementById('dictIn') || {}).value || '';
+  if (!giveUp && !v.trim()) return;
+  quiz.input = v; quiz.answered = true;
+  if (q.type === 'dictw') {
+    quiz.correct = norm(v).join(' ') === q.w.lemma;
+    if (quiz.correct) quiz.score++;
+    grade(q.w.key, quiz.correct);
+  } else {
+    quiz.correct = norm(v).join(' ') === norm(q.s.en).join(' ');
+    markSentence(q.s.id, quiz.correct);
+  }
+  renderQuiz();
+  if (!quiz.correct) playQ();
+}
+
+function blankHtml(q) {
+  const sent = q.toks.map((t, i) => i !== q.at ? esc(t)
+    : quiz.answered ? `<span class="blank ${quiz.correct ? 'ok' : 'no'}">${esc(t)}</span>`
+    : '<span class="blank">&nbsp;</span>').join('');
+  const opts = q.opts.map((o, i) => {
+    let cls = '';
+    if (quiz.answered) cls = o === q.ans ? 'ok' : i === quiz.choice ? 'no' : '';
+    return `<button class="btn choice ${cls}" onclick="pickChoice(${i})" ${quiz.answered ? 'disabled style="opacity:1"' : ''}>${i + 1}. ${esc(o)}</button>`;
+  }).join('');
+  return `<div class="card" style="margin-top:12px">
+    <span class="muted">빈칸에 알맞은 단어를 고르세요</span>
+    <div class="sent-en">${sent}</div>
+    <div class="sent-ko">${esc(q.s.ko)}</div>
+    <div class="choices">${opts}</div>
+    ${quiz.answered ? `<div class="fb ${quiz.correct ? 'ok' : 'no'}">
+        ${quiz.correct ? '정답! 🎉' : `정답은 <b>${esc(q.ans)}</b>`} — ${esc(q.w.lemma)}: ${esc(q.w.meaning)}
+      </div>
+      <div class="row" style="margin-top:12px;justify-content:space-between">
+        <button class="btn" onclick="speak(quiz.list[quiz.i].s.en)">🔊 다시 듣기</button>
+        <button class="btn main" onclick="nextQ()">다음 →</button>
+      </div>` : ''}
+  </div>
+  <div class="kbd">키보드: 1~4 선택 · Enter 다음</div>`;
+}
+function pickChoice(i) {
+  if (quiz.answered) return;
+  const q = quiz.list[quiz.i];
+  quiz.answered = true; quiz.choice = i; quiz.correct = q.opts[i] === q.ans;
+  if (quiz.correct) quiz.score++;
+  grade(q.w.key, quiz.correct);
+  renderQuiz();
+  speak(q.s.en);
+}
+
+function orderHtml(q) {
+  const placed = quiz.picked.map(p => q.words[q.order[p]]);
+  const ansCls = quiz.answered ? (quiz.correct ? 'ok' : 'no') : '';
+  const full = quiz.picked.length === q.words.length;
+  return `<div class="card" style="margin-top:12px">
+    <span class="muted">단어를 순서대로 눌러 문장을 완성하세요</span>
+    <div class="sent-ko" style="margin-top:10px;color:var(--ink);font-weight:600">${esc(q.s.ko)}</div>
+    <div class="answer ${ansCls}">
+      ${quiz.picked.map((p, i) => `<button class="tile" onclick="unpick(${i})">${esc(q.words[q.order[p]])}</button>`).join('')}
+      ${full ? `<span class="tail">${esc(q.tail)}</span>` : ''}
+      ${!placed.length ? '<span class="muted">여기에 단어가 놓여요</span>' : ''}
+    </div>
+    <div class="pool">
+      ${q.order.map((wi, p) => quiz.picked.includes(p) ? '' :
+        `<button class="tile" onclick="pick(${p})">${esc(q.words[wi])}</button>`).join('')}
+    </div>
+    ${quiz.answered ? `<div class="fb ${quiz.correct ? 'ok' : 'no'}">
+        ${quiz.correct ? '정답! 🎉' : `정답: <b>${esc(q.s.en)}</b>`}
+      </div>
+      <div class="row" style="margin-top:12px;justify-content:space-between">
+        <button class="btn" onclick="speak(quiz.list[quiz.i].s.en)">🔊 다시 듣기</button>
+        <button class="btn main" onclick="nextQ()">다음 →</button>
+      </div>`
+    : `<div class="row" style="margin-top:14px;justify-content:space-between">
+        <button class="btn" onclick="quiz.picked=[];renderQuiz()">다시 놓기</button>
+        <button class="btn main" onclick="checkOrder()" ${full ? '' : 'disabled'}>확인</button>
+      </div>`}
+  </div>
+  <div class="kbd">키보드: Backspace 하나 빼기 · Enter 확인/다음</div>`;
+}
+function pick(p) { if (quiz.answered) return; quiz.picked.push(p); renderQuiz(); }
+function unpick(i) { if (quiz.answered) return; quiz.picked.splice(i, 1); renderQuiz(); }
+function checkOrder() {
+  const q = quiz.list[quiz.i];
+  if (quiz.answered || quiz.picked.length !== q.words.length) return;
+  const user = quiz.picked.map(p => q.words[q.order[p]]).join(' ');
+  quiz.answered = true; quiz.correct = user === q.words.join(' ');
+  markSentence(q.s.id, quiz.correct);
+  renderQuiz();
+  speak(q.s.en);
+}
+function nextQ() { quiz.i++; resetQ(); renderQuiz(); }
+
+/* ===== 오답노트 ===== */
+function renderWrong() {
+  const ws = Object.entries(state.wrong).filter(([k]) => WORDS[k]).sort((a, b) => b[1] - a[1]);
+  const ss = Object.entries(state.wrongSent).filter(([id]) => SID[id]).sort((a, b) => b[1] - a[1]);
+  if (!ws.length && !ss.length) {
+    $app.innerHTML = `<div class="card done"><div class="big">👍</div><h2>오답노트가 비어 있어요!</h2>
+      <p class="muted">카드에서 '몰라요'를 누르거나 퀴즈에서 틀리면 여기에 모여요.<br>다시 맞히면 자동으로 빠져요.</p>
+      <button class="btn main" onclick="go('quiz')">퀴즈 풀러 가기</button></div>`;
+    return;
+  }
+  $app.innerHTML = `
+    <p class="muted">틀린 단어와 문장이 모여 있어요. 다시 맞히면 자동으로 빠져요.</p>
+    <div class="sec-h"><h2>틀린 단어 ${ws.length}</h2>
+      <div class="row">
+        <button class="btn" onclick="wrongCards()" ${ws.length ? '' : 'disabled'}>카드로 복습</button>
+        <button class="btn main" onclick="wrongQuiz('blank')" ${ws.length ? '' : 'disabled'}>빈칸 퀴즈</button>
+        <button class="btn" onclick="wrongQuiz('dict','word')" ${ws.length ? '' : 'disabled'}>받아쓰기</button>
+      </div></div>
+    ${ws.length ? `<div class="card list">${ws.map(([k, c]) => {
+      const w = WORDS[k], s = SID[w.uses[0].sid];
+      return `<div class="item">
+        <button class="spk" onclick="speak('${esc(w.lemma)}')">🔊</button>
+        <div class="grow"><b>${esc(w.lemma)}</b> <span class="pos" style="font-size:12px;color:var(--main)">${POS[w.pos]}</span> ${esc(w.meaning)}
+          <div class="muted">${highlight(s.en, w.uses[0].form)}</div></div>
+        <span class="times">✕${c}</span>
+        <button class="x" title="오답노트에서 빼기" onclick="delete state.wrong['${k}'];save();renderWrong()">🗑</button>
+      </div>`; }).join('')}</div>` : ''}
+    <div class="sec-h"><h2>틀린 문장 ${ss.length}</h2>
+      <div class="row">
+        <button class="btn main" onclick="wrongQuiz('order')" ${ss.length ? '' : 'disabled'}>문장 배열 다시</button>
+        <button class="btn" onclick="wrongQuiz('dict','sent')" ${ss.length ? '' : 'disabled'}>받아쓰기</button>
+      </div></div>
+    ${ss.length ? `<div class="card list">${ss.map(([id, c]) => {
+      const s = SID[id];
+      return `<div class="item">
+        <button class="spk" onclick="speak(SID['${id}'].en)">🔊</button>
+        <div class="grow"><b>${esc(s.en)}</b><div class="muted">${esc(s.ko)}</div></div>
+        <span class="times">✕${c}</span>
+        <button class="x" title="오답노트에서 빼기" onclick="delete state.wrongSent['${id}'];save();renderWrong()">🗑</button>
+      </div>`; }).join('')}</div>` : ''}`;
+}
+function wrongCards() {
+  view = 'cards';
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.view === 'cards'));
+  state.cMode = 'wrong'; state.cTopic = 'all'; save(); startCards();
+}
+function wrongQuiz(mode, level) {
+  if (level) state.dLevel = level;
+  view = 'quiz';
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.view === 'quiz'));
+  state.qMode = mode; save(); startQuiz('wrong');
+}
+
+/* ===== 통계 ===== */
+function renderStats() {
+  const days = Object.keys(state.log);
+  const tot = days.reduce((a, d) => { const L = state.log[d]; a.n += L.n; a.ok += L.ok; a.nw += L.nw; return a; }, { n: 0, ok: 0, nw: 0 });
+  const acc = tot.n ? Math.round(tot.ok / tot.n * 100) : 0;
+  const last = [...Array(14)].map((_, i) => {
+    const d = new Date(); d.setDate(d.getDate() - 13 + i);
+    return { d, k: today(d), L: state.log[today(d)] || { n: 0, ok: 0 } };
+  });
+  const max = Math.max(state.goal, ...last.map(x => x.L.n));
+  const mastered = WORD_LIST.filter(w => boxOf(w.key) === 5).length;
+  const known = WORD_LIST.filter(w => isKnown(w.key)).length;
+  const hard = WORD_LIST.filter(w => state.srs[w.key] && state.srs[w.key].no)
+    .sort((a, b) => state.srs[b.key].no - state.srs[a.key].no).slice(0, 5);
+  $app.innerHTML = `
+    <div class="stats four">
+      <div class="card stat"><b>🔥 ${streak()}</b><span class="muted">연속 학습일</span></div>
+      <div class="card stat"><b>${tot.n}</b><span class="muted">푼 문제</span></div>
+      <div class="card stat"><b>${acc}%</b><span class="muted">정답률</span></div>
+      <div class="card stat"><b>${known}</b><span class="muted">외운 단어 (완전 ${mastered})</span></div>
+    </div>
+
+    <div class="card">
+      <div class="row spread">
+        <b>최근 14일</b>
+        <label class="muted">하루 목표
+          <select onchange="state.goal=+this.value;save();renderStats()">
+            ${[10, 20, 30, 50, 100].map(g => `<option value="${g}"${state.goal === g ? ' selected' : ''}>${g}문제</option>`).join('')}
+          </select></label>
+      </div>
+      <div class="chart" style="margin-top:12px">
+        <div class="goal-line" style="bottom:${state.goal / max * 100}%"></div>
+        ${last.map(x => `<div class="col" title="${x.k}: ${x.L.n}문제 중 ${x.L.ok}개 맞힘">
+          ${x.L.n - x.L.ok ? `<div class="bar-no" style="height:${(x.L.n - x.L.ok) / max * 100}%"></div>` : ''}
+          ${x.L.ok ? `<div class="bar-ok" style="height:${x.L.ok / max * 100}%"></div>` : ''}
+        </div>`).join('')}
+      </div>
+      <div class="chart-x">${last.map((x, i) => `<span class="${i === 13 ? 't' : ''}">${i === 13 ? '오늘' : x.d.getDate()}</span>`).join('')}</div>
+      <div class="legend"><span><i style="background:var(--ok)"></i>맞힘</span><span><i style="background:#f3a594"></i>틀림</span><span><i style="border-top:2px dashed var(--main);height:0;border-radius:0"></i>목표</span></div>
+    </div>
+
+    <h2 class="st">주제별 진도</h2>
+    <div class="card" style="padding:8px 14px">
+      <table class="tp">
+        <tr><th>주제</th><th>본 문장</th><th>외운 단어</th><th>완전 암기</th></tr>
+        ${topicEntries().map(([k, t]) => {
+          const ws = wordsOfTopic(k), kn = ws.filter(w => isKnown(w.key)).length, ms = ws.filter(w => boxOf(w.key) === 5).length;
+          const ss = sentsOfTopic(k), sn = ss.filter(s => state.seen[s.id]).length;
+          return `<tr><td>${t.em} ${t.name}</td><td>${sn}/${ss.length}</td>
+            <td>${kn}/${ws.length}<div class="prog"><i style="width:${kn / ws.length * 100}%"></i></div></td><td>${ms}</td></tr>`;
+        }).join('')}
+      </table>
+    </div>
+
+    <h2 class="st">자주 틀리는 단어</h2>
+    <div class="card list">
+      ${hard.length ? hard.map(w => `<div class="item">
+          <button class="spk" onclick="speak('${w.lemma}')">🔊</button>
+          <div class="grow"><b>${esc(w.lemma)}</b> ${esc(w.meaning)}</div>
+          <span class="times">✕${state.srs[w.key].no}</span><span class="muted">${boxOf(w.key) >= 1 ? boxOf(w.key) + '단계' : '다시'}</span>
+        </div>`).join('') : '<p class="muted" style="padding:8px">아직 틀린 단어가 없어요.</p>'}
+    </div>
+    <p class="muted" style="margin-top:18px">총 단어 ${WORD_LIST.length}개 · 문장 ${SENTENCES.length}개 · 지금까지 새로 시작한 단어 ${tot.nw}개</p>`;
+}
+
+/* ===== 관리: 내 문장 · 백업 · 앱 설치 ===== */
+// 처음 보는 단어 중 외울 필요가 적은 단어는 체크를 빼 둔다
+const STOP = new Set("a an the is am are was were be been i it to at in on of and or do does did not don't i'm it's let's".split(' '));
+let draft = null, flash = '';
+function newDraft() { draft = { id: null, en: '', ko: '', topic: 'mine', rows: [] }; }
+function guessRow(f) {
+  const k = ALL_FORMS.find(x => x.form === f);
+  if (k) return { form: f, lemma: k.lemma, meaning: WORDS[k.key].meaning, pos: k.pos, on: true };
+  return { form: f, lemma: f, meaning: '', pos: '명', on: !STOP.has(f) };
+}
+function syncRows() {   // 문장이 바뀌면 단어 목록을 다시 맞춘다 (이미 쓴 뜻은 유지)
+  const forms = [...new Set((draft.en.match(/[A-Za-z']+/g) || []).map(t => t.toLowerCase()))];
+  const old = {}; draft.rows.forEach(r => old[r.form] = r);
+  draft.rows = forms.map(f => old[f] || guessRow(f));
+}
+function splitDraft() { syncRows(); renderManage(); }
+
+function renderManage() {
+  if (!draft) newDraft();
+  const mine = state.custom.slice().reverse();
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  const isFile = location.protocol === 'file:';
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  $app.innerHTML = `
+    ${flash ? `<div class="flash">${esc(flash)}</div>` : ''}
+    <div class="card">
+      <b style="font-size:17px">✏️ ${draft.id ? '내 문장 수정' : '내 문장 추가'}</b>
+      <label class="fl">영어 문장<input id="mEn" class="inp" lang="en" autocomplete="off" placeholder="예) I play tennis on Sunday." value="${esc(draft.en)}"></label>
+      <label class="fl">한국어 뜻<input id="mKo" class="inp" autocomplete="off" placeholder="예) 나는 일요일에 테니스를 친다." value="${esc(draft.ko)}"></label>
+      <label class="fl">주제<select id="mTopic" class="inp">
+        ${Object.entries(TOPICS).map(([k, t]) => `<option value="${k}"${draft.topic === k ? ' selected' : ''}>${t.em} ${t.name}</option>`).join('')}
+      </select></label>
+      <button class="btn" onclick="splitDraft()">단어 나누기 ↓</button>
+      ${draft.rows.length ? `
+        <table class="ed" id="mRows">
+          <tr><th>외울</th><th>문장 속</th><th>기본형</th><th>뜻</th><th>품사</th></tr>
+          ${draft.rows.map((r, i) => `<tr class="${r.on ? '' : 'off'}">
+            <td><input type="checkbox" data-i="${i}" data-f="on" ${r.on ? 'checked' : ''}></td>
+            <td class="fm">${esc(r.form)}</td>
+            <td><input type="text" data-i="${i}" data-f="lemma" value="${esc(r.lemma)}" lang="en"></td>
+            <td><input type="text" data-i="${i}" data-f="meaning" value="${esc(r.meaning)}" placeholder="뜻"></td>
+            <td><select data-i="${i}" data-f="pos">${Object.entries(POS).map(([k, v]) => `<option value="${k}"${r.pos === k ? ' selected' : ''}>${v}</option>`).join('')}</select></td>
+          </tr>`).join('')}
+        </table>
+        <p class="muted">이미 있는 단어는 뜻이 자동으로 채워져요. 기본형은 사전에 나오는 형태예요(plays → play). a, the 같은 단어는 체크를 빼면 돼요.</p>`
+      : '<p class="muted">문장을 쓰고 "단어 나누기"를 누르면 단어 목록이 나와요.</p>'}
+      <div class="row" style="justify-content:flex-end;margin-top:10px">
+        ${draft.id || draft.en ? '<button class="btn" onclick="newDraft();flash=\'\';renderManage()">취소</button>' : ''}
+        <button class="btn main" onclick="saveDraft()">${draft.id ? '수정 저장' : '추가하기'}</button>
+      </div>
+    </div>
+
+    <h2 class="st">내 문장 ${mine.length}개</h2>
+    <div class="card list">
+      ${mine.length ? mine.map(c => `<div class="item">
+          <button class="spk" onclick="speak(SID['${c.id}'].en)">🔊</button>
+          <div class="grow"><b>${esc(c.en)}</b><div class="muted">${esc(c.ko)} · ${TOPICS[c.topic] ? TOPICS[c.topic].em + ' ' + TOPICS[c.topic].name : ''} · 단어 ${c.words.length}개</div></div>
+          <button class="btn" style="padding:6px 10px" onclick="editCustom('${c.id}')">수정</button>
+          <button class="x" title="삭제" onclick="deleteCustom('${c.id}')">🗑</button>
+        </div>`).join('') : '<p class="muted" style="padding:8px">아직 추가한 문장이 없어요. 추가한 문장은 문장 보기·카드·퀴즈에 모두 나와요.</p>'}
+    </div>
+
+    <h2 class="st">💾 백업</h2>
+    <div class="card">
+      <p style="margin-top:0">학습 기록(외운 단어, 복습 일정, 오답노트, 통계)과 내 문장을 파일 하나로 저장하거나 불러와요.
+        <span class="muted">다른 기기로 옮기거나 브라우저 기록을 지우기 전에 써 두세요.</span></p>
+      <div class="row">
+        <button class="btn main" onclick="exportData()">⬇️ 내보내기</button>
+        <button class="btn" onclick="document.getElementById('mFile').click()">⬆️ 불러오기</button>
+        <input type="file" id="mFile" accept=".json,application/json" style="display:none">
+      </div>
+    </div>
+
+    <h2 class="st">📱 앱으로 설치</h2>
+    <div class="card">
+      ${standalone ? '<p style="margin:0">✅ 지금 앱으로 실행 중이에요.</p>'
+      : installEvt ? `<p style="margin-top:0">홈 화면이나 바탕화면에 앱처럼 설치하고, 인터넷이 없어도 쓸 수 있어요.</p>
+          <button class="btn main" onclick="installApp()">📲 앱으로 설치</button>`
+      : isFile ? `<p style="margin-top:0">지금은 파일을 직접 열어서 설치 버튼이 나오지 않아요.</p>
+          <p class="muted" style="margin-bottom:0">앱으로 설치하려면 이 폴더의 파일을 웹 주소(https)로 올려야 해요. 예를 들어 GitHub Pages에 올리면 휴대폰에서도 주소로 열어 설치할 수 있어요.</p>`
+      : ios ? '<p style="margin:0">Safari 아래쪽의 <b>공유 버튼(□↑)</b> → <b>홈 화면에 추가</b>를 누르세요.</p>'
+      : '<p style="margin:0">브라우저 주소창 오른쪽의 <b>설치 아이콘</b>이나 메뉴의 <b>앱 설치 / 홈 화면에 추가</b>를 누르세요.</p>'}
+    </div>`;
+
+  const en = document.getElementById('mEn'), ko = document.getElementById('mKo'), tp = document.getElementById('mTopic');
+  en.oninput = () => { draft.en = en.value; };
+  en.onchange = () => { if (draft.en.trim()) splitDraft(); };
+  ko.oninput = () => { draft.ko = ko.value; };
+  tp.onchange = () => { draft.topic = tp.value; };
+  const tb = document.getElementById('mRows');
+  if (tb) {
+    const upd = e => {
+      const t = e.target, i = t.dataset.i, f = t.dataset.f;
+      if (i == null) return;
+      draft.rows[i][f] = t.type === 'checkbox' ? t.checked : t.value;
+      if (f === 'on') t.closest('tr').classList.toggle('off', !t.checked);
+    };
+    tb.oninput = upd; tb.onchange = upd;
+  }
+  document.getElementById('mFile').onchange = e => { if (e.target.files[0]) importData(e.target.files[0]); e.target.value = ''; };
+}
+
+function saveDraft() {
+  const en = draft.en.trim().replace(/\s+/g, ' '), ko = draft.ko.trim();
+  if (!en || !ko) return alert('영어 문장과 한국어 뜻을 모두 써 주세요.');
+  if (!/[A-Za-z]/.test(en)) return alert('영어 문장에 영어 단어가 없어요.');
+  draft.en = en;
+  syncRows();
+  const rows = draft.rows.filter(r => r.on);
+  if (!rows.length) { renderManage(); return alert('외울 단어를 하나 이상 체크해 주세요.'); }
+  const miss = rows.filter(r => !String(r.meaning).trim() || !String(r.lemma).trim());
+  if (miss.length) { renderManage(); return alert('뜻을 써 주세요: ' + miss.map(r => r.form).join(', ')); }
+  const words = rows.map(r => ({ form: r.form, lemma: r.lemma.trim().toLowerCase(), meaning: r.meaning.trim(), pos: r.pos }));
+  if (draft.id) {
+    Object.assign(state.custom.find(c => c.id === draft.id), { topic: draft.topic, en, ko, words });
+    flash = '✔ 문장을 수정했어요.';
+  } else {
+    state.customSeq = (state.customSeq || 0) + 1;
+    state.custom.push({ id: 'c' + state.customSeq, topic: draft.topic, en, ko, words });
+    flash = `✔ 추가했어요! "${TOPICS[draft.topic].name}" 주제의 문장·카드·퀴즈에 나와요.`;
+  }
+  rebuildData(); save(); newDraft(); renderManage();
+  window.scrollTo(0, 0);
+}
+function editCustom(id) {
+  const c = state.custom.find(c => c.id === id);
+  draft = { id, en: c.en, ko: c.ko, topic: c.topic, rows: c.words.map(w => Object.assign({ on: true }, w)) };
+  syncRows();
+  draft.rows.forEach(r => { if (!c.words.some(w => w.form === r.form)) r.on = false; });
+  flash = ''; renderManage(); window.scrollTo(0, 0);
+}
+function deleteCustom(id) {
+  const c = state.custom.find(c => c.id === id);
+  if (!confirm(`이 문장을 지울까요?\n\n${c.en}`)) return;
+  state.custom = state.custom.filter(x => x.id !== id);
+  delete state.seen[id]; delete state.wrongSent[id];
+  if (draft && draft.id === id) newDraft();
+  rebuildData(); save(); flash = '🗑 문장을 지웠어요.'; renderManage();
+}
+
+function exportData() {
+  const data = { app: 'sentence-vocab', version: 1, exportedAt: new Date().toISOString(), state };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `영어단어장-백업-${today()}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  flash = '⬇️ 백업 파일을 저장했어요.'; renderManage();
+}
+function importData(file) {
+  const rd = new FileReader();
+  rd.onload = () => {
+    let data;
+    try { data = JSON.parse(rd.result); } catch (e) { return alert('백업 파일을 읽을 수 없어요.'); }
+    if (!data || data.app !== 'sentence-vocab' || !data.state || typeof data.state !== 'object') return alert('이 단어장의 백업 파일이 아니에요.');
+    const st = data.state;
+    const msg = `${(data.exportedAt || '').slice(0, 10)} 백업을 불러올까요?\n외운 단어 기록 ${Object.keys(st.srs || {}).length}개 · 내 문장 ${(st.custom || []).length}개\n\n지금 이 브라우저의 기록은 백업 내용으로 바뀌어요.`;
+    if (!confirm(msg)) return;
+    state = Object.assign(defaultState(), st);
+    rebuildData(); save(); flash = '⬆️ 백업을 불러왔어요.'; renderManage();
+  };
+  rd.readAsText(file);
+}
+
+/* ----- 앱 설치 (PWA) : 웹 주소(http/https)로 열었을 때만 동작 ----- */
+let installEvt = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (view === 'manage') renderManage(); });
+window.addEventListener('appinstalled', () => { installEvt = null; if (view === 'manage') renderManage(); });
+function installApp() { if (installEvt) { installEvt.prompt(); installEvt.userChoice.finally(() => { installEvt = null; renderManage(); }); } }
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+
+/* ===== 키보드 ===== */
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'SELECT') return;
+  if (e.target.tagName === 'INPUT') {
+    if (e.key === 'Enter' && !e.isComposing && e.target.id === 'dictIn') { e.preventDefault(); checkDict(); }
+    return;
+  }
+  if (view === 'sentence') {
+    if (e.key === 'ArrowRight') moveSent(1);
+    else if (e.key === 'ArrowLeft') moveSent(-1);
+    else if (e.key === ' ') { e.preventDefault(); speak(sentsOfTopic(state.sTopic)[state.sIdx].en); }
+  } else if (view === 'cards' && cIdx < deck.length) {
+    if (e.key === ' ') { e.preventDefault(); flipCard(); }
+    else if (e.key === 'ArrowRight') judge(true);
+    else if (e.key === 'ArrowLeft') judge(false);
+    else if (e.key.toLowerCase() === 'p') speak(deck[cIdx].lemma);
+  } else if (view === 'quiz' && quiz.i < quiz.list.length) {
+    const q = quiz.list[quiz.i];
+    if (e.key === 'Enter') { e.preventDefault(); if (quiz.answered) nextQ(); else if (q.type === 'order') checkOrder(); else if (q.type.startsWith('dict')) checkDict(); }
+    else if (q.type === 'blank' && /^[1-4]$/.test(e.key)) pickChoice(+e.key - 1);
+    else if (q.type === 'order' && e.key === 'Backspace' && quiz.picked.length) { e.preventDefault(); unpick(quiz.picked.length - 1); }
+  }
+});
+
+go('home');
+updateBadge();
+</script>
+</body>
+</html>
