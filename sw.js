@@ -1,6 +1,6 @@
 /* 오프라인에서도 열리도록 앱 파일을 저장해 두는 서비스 워커.
    네트워크 우선: 인터넷이 되면 항상 최신 파일을 받고, 안 되면 저장해 둔 파일을 쓴다. */
-const CACHE = 'sentence-vocab-v4';
+const CACHE = 'sentence-vocab-v7';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
