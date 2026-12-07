@@ -103,6 +103,8 @@
   /* 퀴즈 */
   .seg { display: inline-flex; background: var(--line); border-radius: 10px; padding: 3px; }
   .seg button { border: 0; background: none; padding: 7px 12px; border-radius: 8px; font-size: 14px; cursor: pointer; color: var(--sub); }
+  .ipa { font-family: "Segoe UI", "Noto Sans", Roboto, "Lucida Sans Unicode", "Arial Unicode MS", sans-serif; font-weight: 400; font-size: .85em; color: var(--sub); white-space: nowrap; }
+  .big-ipa { font-size: 20px; margin-bottom: 10px; }
   .seg.lv { width: 100%; }
   .seg.lv button { flex: 1; padding: 6px 4px; }
   .seg.lv small { font-size: 11px; font-weight: 400; color: var(--sub); margin-left: 3px; }
@@ -1096,6 +1098,121 @@ const RAW_E2 = [
     'favorite:가장 좋아하는:형, sport:운동, 스포츠:명, basketball:농구:명'],
 ];
 
+/* ===== 발음기호 (미국식 IPA) — CMU 발음 사전을 바꾼 것, 키는 '기본형|품사' =====
+   새 단어를 넣으면 여기에도 적어 주면 된다 (없으면 발음기호 없이 보임) */
+const PRON = {
+  "ability|명":"əˈbɪlətiː", "about|부":"əˈbaʊt", "about|전":"əˈbaʊt", "absent|형":"ˈæbsənt", "accept|동":"ækˈsept", "accessible|형":"ækˈsesəbəl", "achieve|동":"əˈtʃiːv", "adult|명":"əˈdʌlt",
+  "affect|동":"əˈfekt", "afraid|형":"əˈfreɪd", "after|전":"ˈæftər", "against|전":"əˈgenst", "again|부":"əˈgen", "age|명":"eɪdʒ", "aging|형":"ˈeɪdʒɪŋ", "ago|부":"əˈgoʊ",
+  "airplane|명":"ˈerpleɪn", "airport|명":"ˈerpɔːrt", "air|명":"er", "allow|동":"əˈlaʊ", "alone|형":"əˈloʊn", "already|부":"ɔːlˈredi", "always|부":"ˈɔːlweɪz", "amazing|형":"əˈmeɪzɪŋ",
+  "analyze|동":"ˈænəlaɪz", "ancient|형":"ˈeɪntʃənt", "angry|형":"ˈæŋgri", "animal|명":"ˈænəməl", "anxious|형":"ˈæŋkʃəs", "apologize|동":"əˈpɑːlədʒaɪz", "apple|명":"ˈæpəl", "apply|동":"əˈplaɪ",
+  "around|전":"əˈraʊnd", "artificial|형":"ˌɑːrtəˈfɪʃəl", "artist|명":"ˈɑːrtəst", "art|명":"ɑːrt", "ask|동":"æsk", "attract|동":"əˈtrækt", "aunt|명":"ænt", "autumn|명":"ˈɔːtəm",
+  "baby|명":"ˈbeɪbi", "bacteria|명":"bækˈtɪriə", "bad|형":"bæd", "bag|명":"bæg", "balanced|형":"ˈbælənst", "balance|명":"ˈbæləns", "band|명":"bænd", "bank|명":"bæŋk",
+  "baseball|명":"ˈbeɪsbɔːl", "basketball|명":"ˈbæskətbɔːl", "battery|명":"ˈbætəri", "beach|명":"biːtʃ", "beautiful|형":"ˈbjuːtəfəl", "because|접":"bɪˈkɔːz", "become|동":"bɪˈkʌm", "bed|명":"bed",
+  "bee|명":"biː", "before|전":"bɪˈfɔːr", "begin|동":"bɪˈgɪn", "behavior|명":"bɪˈheɪvjər", "believe|동":"bɪˈliːv", "bell|명":"bel", "best|명":"best", "between|전":"bɪˈtwiːn",
+  "be|동":"biː", "big|형":"bɪg", "bike|명":"baɪk", "billion|명":"ˈbɪljən", "biodiversity|명":"ˌbaɪoʊdaɪˈvɜːrsəti", "bird|명":"bɜːrd", "blue|형":"bluː", "body|명":"ˈbɑːdi",
+  "boil|동":"bɔɪl", "book|동":"bʊk", "book|명":"bʊk", "boost|동":"buːst", "bored|형":"bɔːrd", "borrow|동":"ˈbɑːroʊ", "bound|형":"baʊnd", "bow|동":"baʊ",
+  "box|명":"bɑːks", "bread|명":"bred", "breakfast|명":"ˈbrekfəst", "bring|동":"brɪŋ", "brother|명":"ˈbrʌðər", "brush|동":"brʌʃ", "building|명":"ˈbɪldɪŋ", "build|동":"bɪld",
+  "busy|형":"ˈbɪzi", "bus|명":"bʌs", "but|접":"bʌt", "buy|동":"baɪ", "cake|명":"keɪk", "calm|형":"kɑːm", "camera|명":"ˈkæmərə", "camping|명":"ˈkæmpɪŋ",
+  "can|명":"kæn", "can|조":"kæn", "carbon|명":"ˈkɑːrbən", "career|명":"kəˈrɪr", "carefully|부":"ˈkerfəli", "careful|형":"ˈkerfəl", "carrot|명":"ˈkærət", "carry|동":"ˈkæri",
+  "cartoon|명":"kɑːrˈtuːn", "car|명":"kɑːr", "cash|명":"kæʃ", "cat|명":"kæt", "cell|명":"sel", "challenge|명":"ˈtʃæləndʒ", "chance|명":"tʃæns", "change|동":"tʃeɪndʒ",
+  "change|명":"tʃeɪndʒ", "characteristic|명":"ˌkerɪktəˈrɪstɪk", "cheap|형":"tʃiːp", "checkup|명":"ˈtʃekʌp", "chess|명":"tʃes", "chicken|명":"ˈtʃɪkən", "choose|동":"tʃuːz", "citizen|명":"ˈsɪtəzən",
+  "city|명":"ˈsɪti", "classroom|명":"ˈklæsruːm", "class|명":"klæs", "clean|동":"kliːn", "clean|형":"kliːn", "clearly|부":"ˈklɪrli", "clear|형":"klɪr", "climate|명":"ˈklaɪmət",
+  "climb|동":"klaɪm", "closed|형":"kloʊzd", "close|동":"kloʊz", "cloudy|형":"ˈklaʊdi", "coastal|형":"ˈkoʊstəl", "coat|명":"koʊt", "cold|형":"koʊld", "collapse|동":"kəˈlæps",
+  "collect|동":"kəˈlekt", "comb|동":"koʊm", "come|동":"kʌm", "comic|형":"ˈkɑːmɪk", "communication|명":"kəˌmjuːnəˈkeɪʃən", "community|명":"kəˈmjuːnəti", "company|명":"ˈkʌmpəniː", "computer|명":"kəmˈpjuːtər",
+  "concern|명":"kənˈsɜːrn", "confidence|명":"ˈkɑːnfədens", "conflict|명":"ˈkɑːnflɪkt", "connect|동":"kəˈnekt", "consumer|명":"kənˈsuːmər", "contain|동":"kənˈteɪn", "contribute|동":"kənˈtrɪbjut", "control|동":"kənˈtroʊl",
+  "cook|동":"kʊk", "cool|형":"kuːl", "corner|명":"ˈkɔːrnər", "could|조":"kʊd", "countless|형":"ˈkaʊntləs", "country|명":"ˈkʌntri", "count|동":"kaʊnt", "course|명":"kɔːrs",
+  "cousin|명":"ˈkʌzən", "cow|명":"kaʊ", "create|동":"kriˈeɪt", "creative|형":"kriˈeɪtɪv", "cry|동":"kraɪ", "cultural|형":"ˈkʌltʃərəl", "culture|명":"ˈkʌltʃər", "cup|명":"kʌp",
+  "custom|명":"ˈkʌstəm", "cute|형":"kjuːt", "cut|동":"kʌt", "dad|명":"dæd", "dance|동":"dæns", "dangerous|형":"ˈdeɪndʒərəs", "danger|명":"ˈdeɪndʒər", "dark|명":"dɑːrk",
+  "data|명":"ˈdeɪtə", "day|명":"deɪ", "deforestation|명":"dɪˌfɔːrɪˈsteɪʃən", "degree|명":"dɪˈgriː", "delay|동":"dɪˈleɪ", "delicious|형":"dɪˈlɪʃəs", "demand|명":"dɪˈmænd", "dependence|명":"dɪˈpendəns",
+  "deserve|동":"dɪˈzɜːrv", "design|동":"dɪˈzaɪn", "desk|명":"desk", "despite|전":"dɪˈspaɪt", "destroy|동":"dɪˈstrɔɪ", "determine|동":"dəˈtɜːrmən", "development|명":"dɪˈveləpmənt", "develop|동":"dɪˈveləp",
+  "device|명":"dɪˈvaɪs", "diary|명":"ˈdaɪəri", "diet|명":"ˈdaɪət", "difference|명":"ˈdɪfərəns", "different|형":"ˈdɪfərənt", "difficult|형":"ˈdɪfəkəlt", "dinner|명":"ˈdɪnər", "disappear|동":"ˌdɪsəˈpɪr",
+  "disappointed|형":"ˌdɪsəˈpɔɪntɪd", "discovery|명":"dɪˈskʌvəri", "discrimination|명":"dɪˌskrɪməˈneɪʃən", "disease|명":"dɪˈziːz", "dish|명":"dɪʃ", "diversity|명":"dɪˈvɜːrsɪti", "doctor|명":"ˈdɑːktər", "dog|명":"dɔːg",
+  "dollar|명":"ˈdɑːlər", "door|명":"dɔːr", "do|동":"duː", "draw|동":"drɔː", "dream|명":"driːm", "dress|명":"dres", "drink|동":"drɪŋk", "duck|명":"dʌk",
+  "due|형":"duː", "during|전":"ˈdʊrɪŋ", "each|형":"iːtʃ", "earn|동":"ɜːrn", "earth|명":"ɜːrθ", "ear|명":"ɪr", "east|명":"iːst", "eat|동":"iːt",
+  "economy|명":"ɪˈkɑːnəmi", "ecosystem|명":"ˈiːkoʊsɪstəm", "effect|명":"ɪˈfekt", "effort|명":"ˈefərt", "egg|명":"eg", "election|명":"ɪˈlekʃən", "electric|형":"ɪˈlektrɪk", "elephant|명":"ˈeləfənt",
+  "emission|명":"ɪˈmɪʃən", "empathy|명":"ˈempəθi", "empire|명":"ˈempaɪər", "employer|명":"emˈplɔɪər", "end|동":"end", "energy|명":"ˈenərdʒi", "engineer|명":"ˌendʒəˈnɪr", "english|명":"ˈɪŋglɪʃ",
+  "enjoy|동":"enˈdʒɔɪ", "enough|형":"ɪˈnʌf", "environmental|형":"ɪnˌvaɪrənˈmentəl", "environment|명":"ɪnˈvaɪrənmənt", "equal|형":"ˈiːkwəl", "eraser|명":"ɪˈreɪsər", "essential|형":"eˈsenʃəl", "evening|명":"ˈiːvnɪŋ",
+  "everyone|대":"ˈevriwʌn", "every|형":"ˈevəri", "ever|부":"ˈevər", "exam|명":"ɪgˈzæm", "excessive|형":"ɪkˈsesɪv", "excited|형":"ɪkˈsaɪtəd", "exercise|명":"ˈeksərsaɪz", "exist|동":"ɪgˈzɪst",
+  "expand|동":"ɪkˈspænd", "expensive|형":"ɪkˈspensɪv", "experience|명":"ɪkˈspɪriəns", "experiment|명":"ɪkˈsperəmənt", "explain|동":"ɪkˈspleɪn", "export|동":"ˈekspɔːrt", "extreme|형":"ɪkˈstriːm", "eye|명":"aɪ",
+  "face|동":"feɪs", "face|명":"feɪs", "factory|명":"ˈfæktəri", "failure|명":"ˈfeɪljər", "fall|동":"fɔːl", "fall|명":"fɔːl", "family|명":"ˈfæməli", "famous|형":"ˈfeɪməs",
+  "fast|부":"fæst", "fast|형":"fæst", "father|명":"ˈfɑːðər", "favorite|형":"ˈfeɪvərɪt", "feed|동":"fiːd", "feel|동":"fiːl", "festival|명":"ˈfestəvəl", "fever|명":"ˈfiːvər",
+  "fight|동":"faɪt", "finally|부":"ˈfaɪnəli", "final|형":"ˈfaɪnəl", "find|동":"faɪnd", "finish|동":"ˈfɪnɪʃ", "firefighter|명":"ˈfaɪrfaɪtər", "firm|명":"fɜːrm", "fishing|명":"ˈfɪʃɪŋ",
+  "fish|명":"fɪʃ", "fix|동":"fɪks", "flight|명":"flaɪt", "flood|동":"flʌd", "floor|명":"flɔːr", "fly|동":"flaɪ", "foggy|형":"ˈfɑːgi", "force|명":"fɔːrs",
+  "forest|명":"ˈfɔːrəst", "forget|동":"fərˈget", "fossil|명":"ˈfɑːsəl", "four|명":"fɔːr", "freedom|명":"ˈfriːdəm", "free|형":"friː", "fresh|형":"freʃ", "friend|명":"frend",
+  "frog|명":"frɑːg", "fruit|명":"fruːt", "fuel|명":"ˈfjuːəl", "full|형":"fʊl", "fundamental|형":"ˌfʌndəˈmentəl", "funny|형":"ˈfʌni", "fun|명":"fʌn", "fur|명":"fɜːr",
+  "future|명":"ˈfjuːtʃər", "game|명":"geɪm", "gap|명":"gæp", "gender|명":"ˈdʒendər", "gene|명":"dʒiːn", "get|동":"get", "gift|명":"gɪft", "giraffe|명":"dʒəˈræf",
+  "give|동":"gɪv", "glad|형":"glæd", "globalization|명":"ˌgloʊbəlɪˈzeɪʃən", "global|형":"ˈgloʊbəl", "goal|명":"goʊl", "good|형":"gʊd", "go|동":"goʊ", "grandfather|명":"ˈgrændfɑːðər",
+  "grandmother|명":"ˈgrændmʌðər", "grandparents|명":"ˈgrændperənts", "grateful|형":"ˈgreɪtfəl", "gravity|명":"ˈgrævəti", "great|형":"greɪt", "grow|동":"groʊ", "guitar|명":"gɪˈtɑːr", "habitat|명":"ˈhæbətæt",
+  "hacker|명":"ˈhækər", "hair|명":"her", "hallway|명":"ˈhɔːlweɪ", "hand|명":"hænd", "happy|형":"ˈhæpi", "hard|부":"hɑːrd", "harmful|형":"ˈhɑːrmfəl", "harm|동":"hɑːrm",
+  "hat|명":"hæt", "have|동":"hæv", "headache|명":"ˈhedeɪk", "healthy|형":"ˈhelθi", "health|명":"helθ", "heart|명":"hɑːrt", "heavily|부":"ˈhevəli", "help|동":"help",
+  "here|부":"hɪr", "her|대":"hɜːr", "he|대":"hiː", "highly|부":"ˈhaɪli", "high|형":"haɪ", "hiking|명":"ˈhaɪkɪŋ", "him|대":"hɪm", "historian|명":"hɪˈstɔːriən",
+  "history|명":"ˈhɪstəri", "his|대":"hɪz", "hobby|명":"ˈhɑːbi", "hold|동":"hoʊld", "holiday|명":"ˈhɑːlədeɪ", "homework|명":"ˈhoʊmwɜːrk", "home|명":"hoʊm", "honey|명":"ˈhʌni",
+  "horse|명":"hɔːrs", "hotel|명":"hoʊˈtel", "hot|형":"hɑːt", "hour|명":"ˈaʊər", "house|명":"haʊs", "how|의":"haʊ", "huge|형":"hjuːdʒ", "hug|동":"hʌg",
+  "human|명":"ˈhjuːmən", "human|형":"ˈhjuːmən", "hundred|명":"ˈhʌndrəd", "hungry|형":"ˈhʌŋgri", "hurt|동":"hɜːrt", "hypothesis|명":"haɪˈpɑːθəsəs", "ice|명":"aɪs", "identity|명":"aɪˈdentətiː",
+  "if|접":"ɪf", "illness|명":"ˈɪlnəs", "image|명":"ˈɪmədʒ", "immune|형":"ɪˈmjuːn", "important|형":"ɪmˈpɔːrtənt", "increase|동":"ɪnˈkriːs", "independence|명":"ˌɪndɪˈpendəns", "individual|형":"ˌɪndəˈvɪdʒəwəl",
+  "industrial|형":"ɪnˈdʌstriəl", "inflation|명":"ɪnˈfleɪʃən", "influence|동":"ˈɪnfluəns", "information|명":"ˌɪnfɔːrˈmeɪʃən", "inside|부":"ɪnˈsaɪd", "instead|부":"ɪnˈsted", "intelligence|명":"ɪnˈtelədʒəns", "interested|형":"ˈɪntərestɪd",
+  "internal|형":"ɪnˈtɜːrnəl", "internship|명":"ˈɪntərnʃɪp", "interview|명":"ˈɪntərvjuː", "introduce|동":"ˌɪntrəˈduːs", "invention|명":"ɪnˈvenʃən", "invent|동":"ɪnˈvent", "investor|명":"ɪnˈvestər", "invest|동":"ɪnˈvest",
+  "island|명":"ˈaɪlənd", "issue|명":"ˈɪʃu", "itself|대":"ɪtˈself", "job|명":"dʒɑːb", "join|동":"dʒɔɪn", "journal|명":"ˈdʒɜːrnəl", "juice|명":"dʒuːs", "jump|동":"dʒʌmp",
+  "keep|동":"kiːp", "key|명":"kiː", "kind|형":"kaɪnd", "king|명":"kɪŋ", "kite|명":"kaɪt", "know|동":"noʊ", "korean|명":"kɔːˈriːən", "lab|명":"læb",
+  "lack|명":"læk", "language|명":"ˈlæŋgwədʒ", "last|동":"læst", "last|형":"læst", "late|형":"leɪt", "laughter|명":"ˈlæftər", "laugh|동":"læf", "law|명":"lɔː",
+  "lead|동":"liːd", "leaf|명":"liːf", "learn|동":"lɜːrn", "least|형":"liːst", "leave|동":"liːv", "left|부":"left", "leg|명":"leg", "lemon|명":"ˈlemən",
+  "level|명":"ˈlevəl", "liberate|동":"ˈlɪbʌreɪt", "library|명":"ˈlaɪbreriː", "life|명":"laɪf", "light|명":"laɪt", "like|동":"laɪk", "like|전":"laɪk", "lion|명":"ˈlaɪən",
+  "listen|동":"ˈlɪsən", "little|형":"ˈlɪtəl", "live|동":"lɪv", "local|형":"ˈloʊkəl", "lonely|형":"ˈloʊnli", "long|형":"lɔːŋ", "look|동":"lʊk", "lose|동":"luːz",
+  "lost|형":"lɔːst", "lot|명":"lɑːt", "love|동":"lʌv", "low|형":"loʊ", "lunch|명":"lʌntʃ", "major|형":"ˈmeɪdʒər", "make|동":"meɪk", "map|명":"mæp",
+  "market|명":"ˈmɑːrkət", "match|명":"mætʃ", "math|명":"mæθ", "matter|동":"ˈmætər", "meal|명":"miːl", "meat|명":"miːt", "medicine|명":"ˈmedəsən", "meet|동":"miːt",
+  "melt|동":"melt", "mental|형":"ˈmentəl", "me|대":"miː", "milk|명":"mɪlk", "million|명":"ˈmɪljən", "minority|명":"maɪˈnɔːrəti", "minute|명":"ˈmɪnət", "mistake|명":"mɪˈsteɪk",
+  "misunderstanding|명":"ˌmɪsəndərˈstændɪŋ", "mom|명":"mɑːm", "money|명":"ˈmʌni", "monkey|명":"ˈmʌŋki", "moon|명":"muːn", "more|형":"mɔːr", "morning|명":"ˈmɔːrnɪŋ", "mother|명":"ˈmʌðər",
+  "motivation|명":"ˌmoʊtəˈveɪʃən", "mountain|명":"ˈmaʊntən", "mouse|명":"maʊs", "movie|명":"ˈmuːvi", "much|형":"mʌtʃ", "museum|명":"mjuˈziːəm", "music|명":"ˈmjuːzɪk", "must|조":"mʌst",
+  "my|대":"maɪ", "name|명":"neɪm", "nation|명":"ˈneɪʃən", "natural|형":"ˈnætʃərəl", "near|부":"nɪr", "near|전":"nɪr", "neck|명":"nek", "need|동":"niːd",
+  "negative|형":"ˈnegətɪv", "neighbor|명":"ˈneɪbər", "neither|부":"ˈniːðər", "nervous|형":"ˈnɜːrvəs", "newspaper|명":"ˈnuːzpeɪpər", "news|명":"nuːz", "new|형":"nuː", "next|형":"nekst",
+  "nice|형":"naɪs", "night|명":"naɪt", "nine|명":"naɪn", "noodle|명":"ˈnuːdəl", "noon|명":"nuːn", "novel|명":"ˈnɑːvəl", "now|부":"naʊ", "number|명":"ˈnʌmbər",
+  "nurse|명":"nɜːrs", "nutrient|명":"ˈnuːtriənt", "obesity|명":"oʊˈbiːsəti", "object|명":"ˈɑːbdʒekt", "october|명":"ɑːkˈtoʊbər", "often|부":"ˈɔːftən", "old|형":"oʊld", "one|대":"wʌn",
+  "online|형":"ˈɔːnlaɪn", "open|동":"ˈoʊpən", "open|형":"ˈoʊpən", "opinion|명":"əˈpɪnjən", "opportunity|명":"ˌɑːpərˈtuːnəti", "opposition|명":"ˌɑːpəˈzɪʃən", "our|대":"ˈaʊər", "outside|부":"aʊtˈsaɪd",
+  "own|형":"oʊn", "pack|동":"pæk", "painting|명":"ˈpeɪntɪŋ", "pain|명":"peɪn", "pants|명":"pænts", "paper|명":"ˈpeɪpər", "parents|명":"ˈperənts", "park|명":"pɑːrk",
+  "part|명":"pɑːrt", "passion|명":"ˈpæʃən", "passport|명":"ˈpæspɔːrt", "pass|동":"pæs", "past|명":"pæst", "patience|명":"ˈpeɪʃəns", "patient|명":"ˈpeɪʃənt", "pay|동":"peɪ",
+  "pencil|명":"ˈpensəl", "penguin|명":"ˈpeŋgwən", "people|명":"ˈpiːpəl", "persistence|명":"pərˈsɪstəns", "personal|형":"ˈpɜːrsɪnəl", "perspective|명":"pərˈspektɪv", "phone|명":"foʊn", "physical|형":"ˈfɪzɪkəl",
+  "piano|명":"piˈænoʊ", "picture|명":"ˈpɪktʃər", "pilot|명":"ˈpaɪlət", "pizza|명":"ˈpiːtsə", "place|명":"pleɪs", "planet|명":"ˈplænət", "plane|명":"pleɪn", "plant|동":"plænt",
+  "plant|명":"plænt", "plastic|형":"ˈplæstɪk", "platform|명":"ˈplætfɔːrm", "play|동":"pleɪ", "please|부":"pliːz", "polite|형":"pəˈlaɪt", "pollute|동":"pəˈluːt", "pool|명":"puːl",
+  "poor|형":"puːr", "popular|형":"ˈpɑːpjələr", "population|명":"ˌpɑːpjəˈleɪʃən", "pose|동":"poʊz", "postcard|명":"ˈpoʊstkɑːrd", "power|명":"ˈpaʊər", "practice|동":"ˈpræktɪs", "preparation|명":"ˌprepəˈreɪʃən",
+  "prepare|동":"priˈper", "present|명":"ˈprezənt", "preserve|동":"prəˈzɜːrv", "prevent|동":"prɪˈvent", "price|명":"praɪs", "printing|명":"ˈprɪntɪŋ", "problem|명":"ˈprɑːbləm", "protect|동":"prəˈtekt",
+  "proud|형":"praʊd", "provide|동":"prəˈvaɪd", "public|형":"ˈpʌblɪk", "publish|동":"ˈpʌblɪʃ", "pull|동":"pʊl", "puppy|명":"ˈpʌpi", "put|동":"pʊt", "pyramid|명":"ˈpɪrəmɪd",
+  "qualification|명":"ˌkwɑːləfəˈkeɪʃən", "question|명":"ˈkwestʃən", "quickly|부":"ˈkwɪkli", "quiet|형":"ˈkwaɪət", "rabbit|명":"ˈræbət", "rainbow|명":"ˈreɪnboʊ", "rain|동":"reɪn", "rain|명":"reɪn",
+  "raise|동":"reɪz", "read|동":"riːd", "really|부":"ˈrɪli", "recession|명":"rɪˈseʃən", "recess|명":"rɪˈses", "recommend|동":"ˌrekəˈmend", "recover|동":"rɪˈkʌvər", "recycle|동":"riˈsaɪkəl",
+  "reduce|동":"rɪˈduːs", "red|형":"red", "reflect|동":"rəˈflekt", "regardless|부":"rəˈgɑːrdləs", "regular|형":"ˈregjələr", "regulation|명":"ˌregjəˈleɪʃən", "relationship|명":"riˈleɪʃənʃɪp", "relieve|동":"rɪˈliːv",
+  "remotely|부":"riˈmoʊtli", "renewable|형":"riˈnuːəbəl", "repeat|동":"rɪˈpiːt", "replace|동":"rɪˈpleɪs", "reporter|명":"rɪˈpɔːrtər", "require|동":"rɪˈkwaɪər", "researcher|명":"ˈriːsərtʃər", "respect|동":"rɪˈspekt",
+  "respect|명":"rɪˈspekt", "responsibility|명":"riˌspɑːnsəˈbɪləti", "restaurant|명":"ˈrestərɑːnt", "result|명":"rɪˈzʌlt", "revive|동":"rɪˈvaɪv", "revolution|명":"ˌrevəˈluːʃən", "rice|명":"raɪs", "rich|형":"rɪtʃ",
+  "ride|동":"raɪd", "right|명":"raɪt", "right|부":"raɪt", "ring|동":"rɪŋ", "rise|동":"raɪz", "risk|명":"rɪsk", "river|명":"ˈrɪvər", "robot|명":"ˈroʊbɑːt",
+  "room|명":"ruːm", "rude|형":"ruːd", "rule|명":"ruːl", "run|동":"rʌn", "sacrifice|동":"ˈsækrəfaɪs", "sad|형":"sæd", "salt|명":"sɔːlt", "same|형":"seɪm",
+  "saturday|명":"ˈsætərdeɪ", "save|동":"seɪv", "scary|형":"ˈskeri", "school|명":"skuːl", "science|명":"ˈsaɪəns", "scientific|형":"ˌsaɪənˈtɪfɪk", "scientist|명":"ˈsaɪəntɪst", "screen|명":"skriːn",
+  "sea|명":"siː", "second|형":"ˈsekənd", "see|동":"siː", "semiconductor|명":"ˌsemikənˈdʌktər", "send|동":"send", "seriously|부":"ˈsɪriəsli", "serious|형":"ˈsɪriəs", "set|동":"set",
+  "seventy|명":"ˈsevənti", "seven|명":"ˈsevən", "shape|동":"ʃeɪp", "sharply|부":"ˈʃɑːrpli", "she|대":"ʃiː", "shine|동":"ʃaɪn", "shirt|명":"ʃɜːrt", "shoe|명":"ʃuː",
+  "shop|명":"ʃɑːp", "should|조":"ʃʊd", "shower|명":"ˈʃaʊər", "show|동":"ʃoʊ", "shy|형":"ʃaɪ", "silk|명":"sɪlk", "sincerely|부":"sɪnˈsɪrli", "since|전":"sɪns",
+  "singer|명":"ˈsɪŋər", "sing|동":"sɪŋ", "sister|명":"ˈsɪstər", "sit|동":"sɪt", "size|명":"saɪz", "skill|명":"skɪl", "sky|명":"skaɪ", "sleep|동":"sliːp",
+  "sleep|명":"sliːp", "slowly|부":"ˈsloʊli", "small|형":"smɔːl", "smartphone|명":"ˈsmɑːrtfoʊn", "smell|동":"smel", "smile|동":"smaɪl", "smoking|명":"ˈsmoʊkɪŋ", "snowman|명":"ˈsnoʊmæn",
+  "snow|동":"snoʊ", "snow|명":"snoʊ", "soccer|명":"ˈsɑːkər", "social|형":"ˈsoʊʃəl", "society|명":"soʊˈsaɪɪti", "sock|명":"sɑːk", "sofa|명":"ˈsoʊfə", "soft|형":"sɑːft",
+  "solar|형":"ˈsoʊlər", "solve|동":"sɑːlv", "some|형":"sʌm", "son|명":"sʌn", "sorry|형":"ˈsɑːri", "sound|명":"saʊnd", "soup|명":"suːp", "sour|형":"ˈsaʊər",
+  "souvenir|명":"ˌsuːvəˈnɪr", "so|부":"soʊ", "special|형":"ˈspeʃəl", "species|명":"ˈspiːʃiz", "speech|명":"spiːtʃ", "spend|동":"spend", "sport|명":"spɔːrt", "spread|동":"spred",
+  "spring|명":"sprɪŋ", "stamp|명":"stæmp", "startup|명":"ˈstɑːrtʌp", "start|동":"stɑːrt", "station|명":"ˈsteɪʃən", "stay|동":"steɪ", "sticker|명":"ˈstɪkər", "still|부":"stɪl",
+  "stop|동":"stɑːp", "stop|명":"stɑːp", "store|명":"stɔːr", "storm|명":"stɔːrm", "story|명":"ˈstɔːri", "straight|부":"streɪt", "strawberry|명":"ˈstrɔːberi", "stress|명":"stres",
+  "strict|형":"strɪkt", "strong|형":"strɔːŋ", "study|동":"ˈstʌdi", "study|명":"ˈstʌdi", "success|명":"səkˈses", "summer|명":"ˈsʌmər", "sunday|명":"ˈsʌndeɪ", "sunlight|명":"ˈsʌnlaɪt",
+  "sunny|형":"ˈsʌni", "sun|명":"sʌn", "support|동":"səˈpɔːrt", "surgery|명":"ˈsɜːrdʒəri", "surprised|형":"sərˈpraɪzd", "survive|동":"sərˈvaɪv", "sustainable|형":"səˈsteɪnəbəl", "sweet|형":"swiːt",
+  "swim|동":"swɪm", "system|명":"ˈsɪstəm", "take|동":"teɪk", "tall|형":"tɔːl", "tax|명":"tæks", "teacher|명":"ˈtiːtʃər", "technical|형":"ˈteknɪkəl", "technology|명":"tekˈnɑːlədʒi",
+  "telephone|명":"ˈteləfoʊn", "tell|동":"tel", "tend|동":"tend", "ten|명":"ten", "terrible|형":"ˈterəbəl", "test|동":"test", "test|명":"test", "thank|동":"θæŋk",
+  "than|접":"ðæn", "their|대":"ðer", "theory|명":"ˈθɪri", "there|부":"ðer", "they|대":"ðeɪ", "thing|명":"θɪŋ", "think|동":"θɪŋk", "thirty|명":"ˈθɜːrdiː",
+  "this|대":"ðɪs", "thought|명":"θɔːt", "threat|명":"θret", "three|명":"θriː", "through|전":"θruː", "ticket|명":"ˈtɪkət", "tiger|명":"ˈtaɪgər", "time|명":"taɪm",
+  "tired|형":"ˈtaɪərd", "today|부":"təˈdeɪ", "together|부":"təˈgeðər", "tomorrow|부":"təˈmɑːroʊ", "tooth|명":"tuːθ", "too|부":"tuː", "toward|전":"təˈwɔːrd", "town|명":"taʊn",
+  "toy|명":"tɔɪ", "trade|명":"treɪd", "traditional|형":"trəˈdɪʃənəl", "tradition|명":"trəˈdɪʃən", "train|명":"treɪn", "transform|동":"trænsˈfɔːrm", "translate|동":"trænzˈleɪt", "travel|동":"ˈtrævəl",
+  "tree|명":"triː", "trip|명":"trɪp", "try|동":"traɪ", "turn|동":"tɜːrn", "turtle|명":"ˈtɜːrtəl", "tv|명":"ˌtiːˈviː", "twenty|명":"ˈtwenti", "two|명":"tuː",
+  "umbrella|명":"əmˈbrelə", "uncle|명":"ˈʌŋkəl", "understand|동":"ˌʌndərˈstænd", "universe|명":"ˈjuːnəvɜːrs", "until|전":"ənˈtɪl", "up|부":"ʌp", "user|명":"ˈjuːzər", "use|동":"juːz",
+  "usually|부":"ˈjuːʒəwəli", "vaccine|명":"vækˈsiːn", "value|동":"ˈvælju", "vegetable|명":"ˈvedʒtəbəl", "very|부":"ˈveri", "view|명":"vjuː", "visit|동":"ˈvɪzɪt", "vitamin|명":"ˈvaɪtəmən",
+  "volunteer|명":"ˌvɑːlənˈtɪr", "vote|동":"voʊt", "wait|동":"weɪt", "wake|동":"weɪk", "walk|동":"wɔːk", "want|동":"wɑːnt", "warm|형":"wɔːrm", "war|명":"wɔːr",
+  "wash|동":"wɑːʃ", "watch|동":"wɑːtʃ", "watch|명":"wɑːtʃ", "water|명":"ˈwɔːtər", "way|명":"weɪ", "weaken|동":"ˈwiːkən", "wear|동":"wer", "weather|명":"ˈweðər",
+  "weekend|명":"ˈwiːkend", "well|부":"wel", "west|명":"west", "we|대":"wiː", "whatever|대":"wʌˈtevər", "what|의":"wʌt", "where|의":"wer", "while|접":"waɪl",
+  "who|의":"huː", "widen|동":"ˈwaɪdən", "window|명":"ˈwɪndoʊ", "windy|형":"ˈwɪndi", "wind|명":"wɪnd", "winter|명":"ˈwɪntər", "win|동":"wɪn", "wisely|부":"ˈwaɪzli",
+  "wise|형":"waɪz", "without|전":"wɪˈθaʊt", "with|전":"wɪð", "worker|명":"ˈwɜːrkər", "work|동":"wɜːrk", "work|명":"wɜːrk", "worldwide|부":"wɜːrldˈwaɪd", "world|명":"wɜːrld",
+  "worried|형":"ˈwʌrid", "worse|형":"wɜːrs", "write|동":"raɪt", "year|명":"jɪr", "yesterday|부":"ˈjestərdeɪ", "your|대":"jɔːr", "you|대":"juː", "zoo|명":"zuː",
+};
+
 /* ===== 데이터 가공 ===== */
 // 뜻 안에 쉼표가 있으므로 "단어:" 패턴 앞에서 나눈다
 function parseWords(str) {
@@ -1275,6 +1392,7 @@ function setLevel(l) {
   if (!has(state.qTopic)) state.qTopic = 'all';
   state.sIdx = 0; save(); go(view);
 }
+const ipa = k => PRON[k] ? ` <span class="ipa">/${PRON[k]}/</span>` : '';
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const tokens = en => en.match(/[A-Za-z']+|[^A-Za-z']+/g);
 function highlight(en, form) {
@@ -1389,7 +1507,7 @@ function renderSentence() {
         ${s.words.map(w => `
           <div class="w ${selKey === w.key ? 'sel' : ''}" data-key="${w.key}" data-form="${w.form}">
             <button class="spk" title="발음 듣기">🔊</button>
-            <span class="en">${esc(w.form)}${w.form !== w.lemma ? ` <span class="muted">(${esc(w.lemma)})</span>` : ''}</span>
+            <span class="en">${esc(w.form)}${w.form !== w.lemma ? ` <span class="muted">(${esc(w.lemma)})</span>` : ''}${ipa(w.key)}</span>
             <span class="pos">${POS[w.pos] || w.pos}</span>
             <span class="ko">${esc(w.meaning)}</span>
             <span class="chk ${isKnown(w.key) ? 'on' : ''}" data-toggle="${w.key}">${isKnown(w.key) ? '✔ 외움' : '○ 외움'}</span>
@@ -1480,12 +1598,13 @@ function renderCard() {
       <div class="flip-in">
         <div class="card face">
           ${boxBadge(w.key)}
-          <div class="big" style="margin:14px 0">${esc(w.lemma)}</div>
+          <div class="big" style="margin:14px 0 4px">${esc(w.lemma)}</div>
+          ${PRON[w.key] ? `<div class="ipa big-ipa">/${PRON[w.key]}/</div>` : ''}
           <button class="spk" onclick="event.stopPropagation();speak(deck[cIdx].lemma)">🔊</button>
           <p class="muted">눌러서 뜻 보기</p>
         </div>
         <div class="card face b">
-          <div class="row"><b style="font-size:22px">${esc(w.lemma)}</b><span class="badge ok">${POS[w.pos] || w.pos}</span></div>
+          <div class="row"><b style="font-size:22px">${esc(w.lemma)}</b>${ipa(w.key)}<span class="badge ok">${POS[w.pos] || w.pos}</span></div>
           <div class="mean">${esc(w.meaning)}</div>
           ${exs}
           ${w.uses.length > 2 ? `<p class="muted">외 ${w.uses.length - 2}개 문장에서도 나와요</p>` : ''}
@@ -1790,7 +1909,7 @@ function renderWrong() {
       const w = WORDS[k], s = SID[w.uses[0].sid];
       return `<div class="item">
         <button class="spk" onclick="speak('${esc(w.lemma)}')">🔊</button>
-        <div class="grow"><b>${esc(w.lemma)}</b> <span class="pos" style="font-size:12px;color:var(--main)">${POS[w.pos]}</span> ${esc(w.meaning)}
+        <div class="grow"><b>${esc(w.lemma)}</b>${ipa(w.key)} <span class="pos" style="font-size:12px;color:var(--main)">${POS[w.pos]}</span> ${esc(w.meaning)}
           <div class="muted">${highlight(s.en, w.uses[0].form)}</div></div>
         <span class="times">✕${c}</span>
         <button class="x" title="오답노트에서 빼기" onclick="delete state.wrong['${k}'];save();renderWrong()">🗑</button>
@@ -1879,7 +1998,7 @@ function renderStats() {
     <div class="card list">
       ${hard.length ? hard.map(w => `<div class="item">
           <button class="spk" onclick="speak('${w.lemma}')">🔊</button>
-          <div class="grow"><b>${esc(w.lemma)}</b> ${esc(w.meaning)}</div>
+          <div class="grow"><b>${esc(w.lemma)}</b>${ipa(w.key)} ${esc(w.meaning)}</div>
           <span class="times">✕${state.srs[w.key].no}</span><span class="muted">${boxOf(w.key) >= 1 ? boxOf(w.key) + '단계' : '다시'}</span>
         </div>`).join('') : '<p class="muted" style="padding:8px">아직 틀린 단어가 없어요.</p>'}
     </div>
