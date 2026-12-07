@@ -2392,7 +2392,7 @@ const INTERVAL = [1, 2, 4, 7, 15];  // 상자 1~5에 올라간 뒤 다음 복습
 function load() { try { return JSON.parse(localStorage.getItem(STORE) || '{}'); } catch (e) { return {}; } }
 const defaultState = () => ({
   srs: {}, wrong: {}, wrongSent: {}, seen: {},
-  level: 'all', sIdx: 0, sTopic: 'all', cTopic: 'all', cMode: 'due', qTopic: 'all', qMode: 'blank', dLevel: 'word',
+  level: 'e', sIdx: 0, sTopic: 'all', cTopic: 'all', cMode: 'due', qTopic: 'all', qMode: 'blank', dLevel: 'word',
   log: {},   // 날짜별 학습 기록 { 'YYYY-MM-DD': { n: 푼 문제, ok: 맞힌 문제, nw: 새로 시작한 단어 } }
   goal: 20,  // 하루 목표 문제 수
   custom: [], // 내가 추가한 문장 [{ id: 'c1', topic, en, ko, words: [{ form, lemma, meaning, pos }] }]
@@ -2401,6 +2401,7 @@ const defaultState = () => ({
   rate: 0.9, // 말하기 빠르기
 });
 let state = Object.assign(defaultState(), load());
+if (!LEVELS[state.level]) state.level = 'e';   // 예전 '전체' 설정은 기초로
 const save = () => {
   try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) { /* 저장 불가 환경 */ }
   updateBadge();
@@ -2499,30 +2500,25 @@ const VOICE_TEST = 'Nice to meet you. I like to read books.';
 /* ===== 공통 ===== */
 const $app = document.getElementById('app');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
-const topicOpts = sel => `<option value="all"${sel==='all'?' selected':''}>전체 주제</option>` +
-  topicEntries().map(([k, t]) => `<option value="${k}"${sel===k?' selected':''}>${t.em} ${t.name}</option>`).join('');
 // 지금 고른 수준(state.level)에 드는 문장만. 수준이 없는 내 문장('')은 모든 수준에 나온다
-const inLevel = s => !state.level || state.level === 'all' || !s.level || s.level === state.level;
-const wordsOfTopic = t => WORD_LIST.filter(w => w.uses.some(u => { const s = SID[u.sid]; return inLevel(s) && (t === 'all' || s.topic === t); }));
+const inLevel = s => !s.level || s.level === (LEVELS[state.level] ? state.level : 'e');
+// 주제 구분은 없앴다: 지금 수준의 문장·단어 전체
+const wordsOfTopic = () => WORD_LIST.filter(w => w.uses.some(u => inLevel(SID[u.sid])));
 const topicEntries = () => Object.entries(TOPICS).filter(([k]) => SENTENCES.some(s => s.topic === k && inLevel(s)));
-const sentsOfTopic = t => SENTENCES.filter(s => inLevel(s) && (t === 'all' || s.topic === t));
+const sentsOfTopic = () => SENTENCES.filter(inLevel);
 function renderLevelBar() {
   const el = document.getElementById('lvbar'); if (!el) return;
   const show = ['home', 'sentence', 'cards', 'quiz'].includes(view);
   el.style.display = show ? '' : 'none';
   if (!show) return;
-  const cnt = l => SENTENCES.filter(s => !s.custom && (l === 'all' || s.level === l)).length;
+  const cnt = l => SENTENCES.filter(s => !s.custom && s.level === l).length;
   el.innerHTML = `<div class="seg lv">` +
-    [['all', '전체', '📚', '']].concat(Object.entries(LEVELS).map(([k, v]) => [k, v.name, v.em, v.sub]))
-      .map(([k, n, em, sub]) => `<button class="${(state.level || 'all') === k ? 'on' : ''}" onclick="setLevel('${k}')" title="문장 ${cnt(k)}개">${em} ${n}${sub ? `<small>${sub}</small>` : ''}</button>`).join('') +
+    Object.entries(LEVELS).map(([k, v]) => [k, v.name, v.em, v.sub])
+      .map(([k, n, em, sub]) => `<button class="${state.level === k ? 'on' : ''}" onclick="setLevel('${k}')" title="문장 ${cnt(k)}개">${em} ${n}${sub ? `<small>${sub}</small>` : ''}</button>`).join('') +
     `</div>`;
 }
 function setLevel(l) {
   state.level = l;
-  const has = t => t === 'all' || sentsOfTopic(t).length > 0;
-  if (!has(state.sTopic)) state.sTopic = 'all';
-  if (!has(state.cTopic)) state.cTopic = 'all';
-  if (!has(state.qTopic)) state.qTopic = 'all';
   state.sIdx = 0; save(); go(view);
 }
 const ipa = k => PRON[k] ? ` <span class="ipa">/${PRON[k]}/</span>` : '';
@@ -2580,28 +2576,23 @@ function renderHome() {
       ${[1, 2, 3, 4].map(b => `<div class="box"><b>${box[b]}</b>${b}단계 · ${INTERVAL[b - 1]}일</div>`).join('')}
     </div>
     <p class="muted" style="margin-top:-8px">5단계(완전 암기): <b style="color:var(--ok)">${box[5]}</b>개 · 맞히면 1→2→4→7→15일 뒤에 다시 나와요.</p>
-    <div class="topics">
-      ${topicEntries().map(([k, t]) => {
-        const ws = wordsOfTopic(k), kn = ws.filter(w => isKnown(w.key)).length;
-        const ss = sentsOfTopic(k), sn = ss.filter(s => state.seen[s.id]).length;
-        return `<div class="card topic">
-          <div class="em">${t.em}</div><h3>${t.name}</h3>
-          <div class="prog"><i style="width:${ws.length ? kn / ws.length * 100 : 0}%"></i></div>
-          <div class="muted">문장 ${sn}/${ss.length} · 단어 ${kn}/${ws.length}</div>
-          <div class="row">
-            <button class="btn" onclick="openSentences('${k}')">문장</button>
-            <button class="btn" onclick="openCards('${k}','all')">카드</button>
-            <button class="btn main" onclick="openQuiz('${k}')">퀴즈</button>
-          </div></div>`;
-      }).join('')}
+    <div class="card topic" style="cursor:default">
+      <div class="em">${LEVELS[state.level].em}</div><h3>${LEVELS[state.level].name} <span class="muted" style="font-size:14px;font-weight:400">${LEVELS[state.level].sub}</span></h3>
+      <div class="prog"><i style="width:${WL.length ? knownCnt / WL.length * 100 : 0}%"></i></div>
+      <div class="muted">문장 ${seenCnt}/${SL.length} · 단어 ${knownCnt}/${WL.length}</div>
+      <div class="row">
+        <button class="btn" onclick="openSentences()">📖 문장 보기</button>
+        <button class="btn" onclick="openCards('all','all')">🃏 단어 카드</button>
+        <button class="btn main" onclick="openQuiz()">✏️ 퀴즈</button>
+      </div>
     </div>
     <div class="row" style="margin-top:22px;justify-content:flex-end">
       <button class="btn" onclick="resetAll()">학습 기록 초기화</button>
     </div>`;
 }
-function openSentences(t) { state.sTopic = t; state.sIdx = 0; save(); go('sentence'); }
-function openCards(t, mode) { state.cTopic = t; if (mode) state.cMode = mode; save(); go('cards'); }
-function openQuiz(t) { state.qTopic = t; save(); go('quiz'); }
+function openSentences() { state.sIdx = 0; save(); go('sentence'); }
+function openCards(t, mode) { if (mode) state.cMode = mode; save(); go('cards'); }
+function openQuiz() { save(); go('quiz'); }
 function resetAll() {
   if (!confirm('외운 단어, 복습 일정, 오답노트, 학습 통계, 본 문장 기록을 모두 지울까요?')) return;
   state.srs = {}; state.wrong = {}; state.wrongSent = {}; state.seen = {}; state.log = {}; save(); renderHome();
@@ -2621,14 +2612,10 @@ function renderSentence() {
     const cls = ['tok', isKnown(w.key) ? 'known' : '', selKey === w.key ? 'sel' : ''].join(' ');
     return `<span class="${cls}" data-key="${w.key}" data-form="${esc(tok)}">${esc(tok)}</span>`;
   }).join('');
-  const t = TOPICS[s.topic];
+  const lv = LEVELS[s.level] || LEVELS[state.level];
   $app.innerHTML = `
-    <div class="row spread">
-      <select onchange="state.sTopic=this.value;state.sIdx=0;save();renderSentence()">${topicOpts(state.sTopic)}</select>
-      <span class="muted">${state.sIdx + 1} / ${list.length}</span>
-    </div>
-    <div class="card" style="margin-top:12px">
-      <span class="badge ok">${t.em} ${t.name}</span>
+    <div class="card">
+      <div class="row spread"><span class="badge ok">${s.custom ? '✏️ 내 문장' : lv.em + ' ' + lv.name}</span><span class="muted">${state.sIdx + 1} / ${list.length}</span></div>
       <div class="sent-en">${enHtml}</div>
       <div class="sent-ko ${showKo ? '' : 'hide'}" onclick="showKo=true;renderSentence()" title="눌러서 해석 보기">${esc(s.ko)}</div>
       <div class="row" style="margin-top:14px">
@@ -2649,7 +2636,7 @@ function renderSentence() {
     </div>
     <div class="row spread nav-row">
       <button class="btn" onclick="moveSent(-1)">← 이전</button>
-      <button class="btn" onclick="openQuiz('${s.topic}')">이 주제 퀴즈</button>
+      <button class="btn" onclick="openQuiz()">퀴즈</button>
       <button class="btn main" onclick="moveSent(1)">다음 →</button>
     </div>
     <div class="kbd">키보드: ← → 이동 · 스페이스 듣기 · 단어를 누르면 발음과 뜻이 표시돼요</div>`;
@@ -2685,7 +2672,6 @@ function startCards(customDeck) {
 function cardHeader() {
   return `<div class="row spread">
     <div class="row">
-      <select onchange="state.cTopic=this.value;save();startCards()">${topicOpts(state.cTopic)}</select>
       <select onchange="state.cMode=this.value;save();startCards()">
         ${Object.entries(CARD_MODES).map(([k, v]) => `<option value="${k}"${state.cMode===k?' selected':''}>${v}</option>`).join('')}
       </select>
@@ -2821,8 +2807,8 @@ function quizHeader() {
   return `<div class="row spread">
     <div class="row">
       ${quiz.src === 'wrong'
-        ? `<span class="badge no">📝 오답 복습</span><button class="btn" style="padding:6px 10px" onclick="startQuiz('topic')">주제로 돌아가기</button>`
-        : `<select onchange="state.qTopic=this.value;save();startQuiz('topic')">${topicOpts(state.qTopic)}</select>`}
+        ? `<span class="badge no">📝 오답 복습</span><button class="btn" style="padding:6px 10px" onclick="startQuiz('topic')">퀴즈로 돌아가기</button>`
+        : ''}
       <div class="seg">
         <button class="${state.qMode==='blank'?'on':''}" onclick="setQMode('blank')">빈칸 채우기</button>
         <button class="${state.qMode==='order'?'on':''}" onclick="setQMode('order')">문장 배열</button>
@@ -3114,13 +3100,14 @@ function renderStats() {
       <div class="legend"><span><i style="background:var(--ok)"></i>맞힘</span><span><i style="background:#f3a594"></i>틀림</span><span><i style="border-top:2px dashed var(--main);height:0;border-radius:0"></i>목표</span></div>
     </div>
 
-    <h2 class="st">주제별 진도</h2>
+    <h2 class="st">수준별 진도</h2>
     <div class="card" style="padding:8px 14px">
       <table class="tp">
-        <tr><th>주제</th><th>본 문장</th><th>외운 단어</th><th>완전 암기</th></tr>
-        ${topicEntries().map(([k, t]) => {
-          const ws = wordsOfTopic(k), kn = ws.filter(w => isKnown(w.key)).length, ms = ws.filter(w => boxOf(w.key) === 5).length;
-          const ss = sentsOfTopic(k), sn = ss.filter(s => state.seen[s.id]).length;
+        <tr><th>수준</th><th>본 문장</th><th>외운 단어</th><th>완전 암기</th></tr>
+        ${Object.entries(LEVELS).map(([k, t]) => {
+          const inL = s => !s.level || s.level === k;
+          const ss = SENTENCES.filter(inL), sn = ss.filter(s => state.seen[s.id]).length;
+          const ws = WORD_LIST.filter(w => w.uses.some(u => inL(SID[u.sid]))), kn = ws.filter(w => isKnown(w.key)).length, ms = ws.filter(w => boxOf(w.key) === 5).length;
           return `<tr><td>${t.em} ${t.name}</td><td>${sn}/${ss.length}</td>
             <td>${kn}/${ws.length}<div class="prog"><i style="width:${kn / ws.length * 100}%"></i></div></td><td>${ms}</td></tr>`;
         }).join('')}
@@ -3167,9 +3154,6 @@ function renderManage() {
       <b style="font-size:17px">✏️ ${draft.id ? '내 문장 수정' : '내 문장 추가'}</b>
       <label class="fl">영어 문장<input id="mEn" class="inp" lang="en" autocomplete="off" placeholder="예) I play tennis on Sunday." value="${esc(draft.en)}"></label>
       <label class="fl">한국어 뜻<input id="mKo" class="inp" autocomplete="off" placeholder="예) 나는 일요일에 테니스를 친다." value="${esc(draft.ko)}"></label>
-      <label class="fl">주제<select id="mTopic" class="inp">
-        ${Object.entries(TOPICS).map(([k, t]) => `<option value="${k}"${draft.topic === k ? ' selected' : ''}>${t.em} ${t.name}</option>`).join('')}
-      </select></label>
       <label class="fl">수준<select id="mLevel" class="inp">
         <option value="">모든 수준에 보이기</option>
         ${Object.entries(LEVELS).map(([k, v]) => `<option value="${k}"${draft.level === k ? ' selected' : ''}>${v.em} ${v.name} (${v.sub})</option>`).join('')}
@@ -3198,7 +3182,7 @@ function renderManage() {
     <div class="card list">
       ${mine.length ? mine.map(c => `<div class="item">
           <button class="spk" onclick="speak(SID['${c.id}'].en)">🔊</button>
-          <div class="grow"><b>${esc(c.en)}</b><div class="muted">${esc(c.ko)} · ${TOPICS[c.topic] ? TOPICS[c.topic].em + ' ' + TOPICS[c.topic].name : ''}${LEVELS[c.level] ? ' · ' + LEVELS[c.level].name : ''} · 단어 ${c.words.length}개</div></div>
+          <div class="grow"><b>${esc(c.en)}</b><div class="muted">${esc(c.ko)} · ${LEVELS[c.level] ? LEVELS[c.level].name : '모든 수준'} · 단어 ${c.words.length}개</div></div>
           <button class="btn" style="padding:6px 10px" onclick="editCustom('${c.id}')">수정</button>
           <button class="x" title="삭제" onclick="deleteCustom('${c.id}')">🗑</button>
         </div>`).join('') : '<p class="muted" style="padding:8px">아직 추가한 문장이 없어요. 추가한 문장은 문장 보기·카드·퀴즈에 모두 나와요.</p>'}
@@ -3245,11 +3229,10 @@ function renderManage() {
   const rIn = document.getElementById('mRate');
   rIn.oninput = () => { document.getElementById('mRateV').textContent = (+rIn.value).toFixed(2); };
   rIn.onchange = () => { state.rate = +rIn.value; save(); speak(VOICE_TEST); };
-  const en = document.getElementById('mEn'), ko = document.getElementById('mKo'), tp = document.getElementById('mTopic');
+  const en = document.getElementById('mEn'), ko = document.getElementById('mKo'), tp = null;
   en.oninput = () => { draft.en = en.value; };
   en.onchange = () => { if (draft.en.trim()) splitDraft(); };
   ko.oninput = () => { draft.ko = ko.value; };
-  tp.onchange = () => { draft.topic = tp.value; };
   const lvSel = document.getElementById('mLevel'); lvSel.onchange = () => { draft.level = lvSel.value; };
   const tb = document.getElementById('mRows');
   if (tb) {
@@ -3281,7 +3264,7 @@ function saveDraft() {
   } else {
     state.customSeq = (state.customSeq || 0) + 1;
     state.custom.push({ id: 'c' + state.customSeq, topic: draft.topic, level: draft.level || '', en, ko, words });
-    flash = `✔ 추가했어요! "${TOPICS[draft.topic].name}" 주제의 문장·카드·퀴즈에 나와요.`;
+    flash = `✔ 추가했어요! ${LEVELS[draft.level] ? LEVELS[draft.level].name + ' 수준의' : '모든 수준의'} 문장·카드·퀴즈에 나와요.`;
   }
   rebuildData(); save(); newDraft(); renderManage();
   window.scrollTo(0, 0);
@@ -3346,7 +3329,7 @@ document.addEventListener('keydown', e => {
   if (view === 'sentence') {
     if (e.key === 'ArrowRight') moveSent(1);
     else if (e.key === 'ArrowLeft') moveSent(-1);
-    else if (e.key === ' ') { e.preventDefault(); speak(sentsOfTopic(state.sTopic)[state.sIdx].en); }
+    else if (e.key === ' ') { e.preventDefault(); speak(sentsOfTopic()[state.sIdx].en); }
   } else if (view === 'cards' && cIdx < deck.length) {
     if (e.key === ' ') { e.preventDefault(); flipCard(); }
     else if (e.key === 'ArrowRight') judge(true);
