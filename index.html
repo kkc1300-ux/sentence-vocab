@@ -103,6 +103,9 @@
   /* 퀴즈 */
   .seg { display: inline-flex; background: var(--line); border-radius: 10px; padding: 3px; }
   .seg button { border: 0; background: none; padding: 7px 12px; border-radius: 8px; font-size: 14px; cursor: pointer; color: var(--sub); }
+  .seg.lv { width: 100%; }
+  .seg.lv button { flex: 1; padding: 6px 4px; }
+  .seg.lv small { font-size: 11px; font-weight: 400; color: var(--sub); margin-left: 3px; }
   .seg button.on { background: var(--card); color: var(--main); font-weight: 700; }
   .blank { display: inline-block; min-width: 80px; border-bottom: 3px solid var(--main); text-align: center; color: var(--main); }
   .blank.ok { color: var(--ok); border-color: var(--ok); }
@@ -195,6 +198,7 @@
       <button data-view="manage" title="문장 추가 · 백업 · 앱 설치">⚙️</button>
     </nav>
   </div>
+  <div class="bar" id="lvbar" style="padding-top:0"></div>
 </header>
 <main id="app"></main>
 
@@ -213,6 +217,22 @@ const TOPICS = {
   feelings:{ name: '감정',   em: '😊' },
   animals: { name: '동물',   em: '🐶' },
   hobbies: { name: '취미',   em: '🎨' },
+  health:  { name: '건강',   em: '💪' },
+  nature:  { name: '환경',   em: '🌱' },
+  science: { name: '과학',   em: '🔬' },
+  tech:    { name: '기술',   em: '💻' },
+  society: { name: '사회',   em: '🏛️' },
+  economy: { name: '경제',   em: '💰' },
+  culture: { name: '문화',   em: '🎭' },
+  career:  { name: '진로',   em: '🧭' },
+  history: { name: '역사',   em: '📜' },
+  mind:    { name: '마음',   em: '🧠' },
+};
+// 수준: 기초(초등) · 기본(중학) · 심화(고등)
+const LEVELS = {
+  e: { name: '기초', sub: '초등', em: '🐣' },
+  m: { name: '기본', sub: '중학', em: '📗' },
+  h: { name: '심화', sub: '고등', em: '🎓' },
 };
 const POS = { 명:'명사', 동:'동사', 형:'형용사', 부:'부사', 전:'전치사', 대:'대명사', 조:'조동사', 의:'의문사', 접:'접속사' };
 
@@ -222,7 +242,7 @@ const RAW = [
   ['daily', 'She reads a book before bed.', '그녀는 자기 전에 책을 읽는다.',
     'she:그녀:대, reads>read:읽다:동, book:책:명, before:~전에:전, bed:침대:명'],
   ['daily', 'We clean the room together.', '우리는 함께 방을 청소한다.',
-    'we:우리:대, clean:청소하다:동, room:방:명, together:함께:부'],
+    'we:우리:대, clean:청소하다, 깨끗하게 하다:동, room:방:명, together:함께:부'],
   ['daily', 'He brushes his teeth after lunch.', '그는 점심 후에 이를 닦는다.',
     'he:그:대, brushes>brush:닦다, 솔질하다:동, his:그의:대, teeth>tooth:이, 치아:명, after:~후에:전, lunch:점심:명'],
   ['daily', 'I go to sleep at ten.', '나는 10시에 자러 간다.',
@@ -231,7 +251,7 @@ const RAW = [
   ['food', 'I drink water every morning.', '나는 매일 아침 물을 마신다.',
     'drink:마시다:동, water:물:명, every:매~, 모든:형, morning:아침:명'],
   ['food', 'My mother makes delicious soup.', '우리 엄마는 맛있는 수프를 만드신다.',
-    'my:나의:대, mother:어머니:명, makes>make:만들다:동, delicious:맛있는:형, soup:수프:명'],
+    'my:나의:대, mother:어머니:명, makes>make:만들다, ~하게 하다, (실수를) 하다:동, delicious:맛있는:형, soup:수프, 국:명'],
   ['food', 'Apples are sweet and fresh.', '사과는 달콤하고 신선하다.',
     'apples>apple:사과:명, sweet:달콤한:형, fresh:신선한:형'],
   ['food', 'We eat dinner at home.', '우리는 집에서 저녁을 먹는다.',
@@ -257,7 +277,7 @@ const RAW = [
   ['family', 'Our family lives in a small house.', '우리 가족은 작은 집에 산다.',
     'our:우리의:대, family:가족:명, lives>live:살다:동, small:작은:형, house:집:명'],
   ['family', 'My grandmother tells funny stories.', '우리 할머니는 재미있는 이야기를 해 주신다.',
-    'my:나의:대, grandmother:할머니:명, tells>tell:말하다, 이야기하다:동, funny:재미있는, 웃긴:형, stories>story:이야기:명'],
+    'my:나의:대, grandmother:할머니:명, tells>tell:말하다, 이야기하다, 알려 주다:동, funny:재미있는, 웃긴:형, stories>story:이야기:명'],
   ['family', 'My brother plays soccer after school.', '우리 형은 방과 후에 축구를 한다.',
     'my:나의:대, brother:남자 형제(형, 오빠, 남동생):명, plays>play:(운동·악기를) 하다, 놀다:동, soccer:축구:명, after:~후에:전, school:학교:명'],
 
@@ -277,11 +297,11 @@ const RAW = [
   ['travel', 'I want to buy a ticket.', '나는 표를 사고 싶다.',
     'want:원하다:동, buy:사다:동, ticket:표, 티켓:명'],
   ['travel', 'We take the bus to the beach.', '우리는 버스를 타고 해변에 간다.',
-    'we:우리:대, take:타다, 가져가다, (사진을) 찍다:동, bus:버스:명, beach:해변:명'],
+    'we:우리:대, take:타다, 가져가다, (사진을) 찍다, (시간이) 걸리다:동, bus:버스:명, beach:해변:명'],
   ['travel', 'This hotel is clean and quiet.', '이 호텔은 깨끗하고 조용하다.',
     'this:이, 이것:대, hotel:호텔:명, clean:깨끗한:형, quiet:조용한:형'],
   ['travel', 'How much is this bag?', '이 가방은 얼마예요?',
-    'how:어떻게, 얼마나:의, much:많은 (how much 얼마):형, this:이, 이것:대, bag:가방:명'],
+    'how:어떻게, 얼마나:의, much:많은 (how much 얼마):형, this:이, 이것:대, bag:가방, 봉지:명'],
 ];
 
 /* 3단계에서 늘어난 문장 70개 (주제별로 이어 붙임) */
@@ -306,18 +326,18 @@ RAW.push(
   ['food', 'We buy fruit at the market.', '우리는 시장에서 과일을 산다.',
     'we:우리:대, buy:사다:동, fruit:과일:명, market:시장:명'],
   ['food', 'The cake smells good.', '케이크 냄새가 좋다.',
-    'cake:케이크:명, smells>smell:냄새가 나다:동, good:좋은:형'],
+    'cake:케이크, 떡:명, smells>smell:냄새가 나다:동, good:좋은, 잘하는:형'],
 
   ['school', 'I forgot my homework.', '나는 숙제를 잊어버렸다.',
     'forgot>forget:잊다:동, my:나의:대, homework:숙제:명'],
   ['school', 'Our class starts at nine.', '우리 수업은 9시에 시작한다.',
-    'our:우리의:대, class:수업, 반:명, starts>start:시작하다:동, nine:9, 아홉:명'],
+    'our:우리의:대, class:수업, 반, 학급:명, starts>start:시작하다:동, nine:9, 아홉:명'],
   ['school', 'Please write your name here.', '여기에 이름을 써 주세요.',
     'please:제발, ~해 주세요:부, write:쓰다:동, your:너의, 당신의:대, name:이름:명, here:여기에:부'],
   ['school', 'The library is very quiet.', '도서관은 매우 조용하다.',
     'library:도서관:명, very:매우:부, quiet:조용한:형'],
   ['school', 'He asks a good question.', '그는 좋은 질문을 한다.',
-    'he:그:대, asks>ask:묻다:동, good:좋은:형, question:질문:명'],
+    'he:그:대, asks>ask:묻다:동, good:좋은, 잘하는:형, question:질문:명'],
 
   ['family', 'My uncle has a big dog.', '우리 삼촌은 큰 개를 키운다.',
     'my:나의:대, uncle:삼촌:명, has>have:가지다, 있다, 먹다:동, big:큰:형, dog:개:명'],
@@ -333,7 +353,7 @@ RAW.push(
   ['weather', 'It is very hot today.', '오늘은 매우 덥다.',
     'very:매우:부, hot:더운, 뜨거운:형, today:오늘:부'],
   ['weather', 'Look at the snow outside!', '밖에 내리는 눈 좀 봐!',
-    'look:보다, ~해 보이다:동, snow:눈:명, outside:밖에:부'],
+    'look:보다, ~해 보이다, (for와 함께) 찾다:동, snow:눈:명, outside:밖에:부'],
   ['weather', 'The weather is nice in spring.', '봄에는 날씨가 좋다.',
     'weather:날씨:명, nice:좋은, 멋진:형, spring:봄:명'],
   ['weather', 'Leaves fall in autumn.', '가을에는 나뭇잎이 떨어진다.',
@@ -342,15 +362,15 @@ RAW.push(
     'cloudy:흐린, 구름 낀:형, windy:바람 부는:형'],
 
   ['travel', 'Our plane leaves at noon.', '우리 비행기는 정오에 떠난다.',
-    'our:우리의:대, plane:비행기:명, leaves>leave:떠나다:동, noon:정오, 낮 12시:명'],
+    'our:우리의:대, plane:비행기:명, leaves>leave:떠나다, 나가다:동, noon:정오, 낮 12시:명'],
   ['travel', 'I need a map of the city.', '나는 도시 지도가 필요하다.',
     'need:필요하다:동, map:지도:명, city:도시:명'],
   ['travel', 'Turn left at the corner.', '모퉁이에서 왼쪽으로 도세요.',
-    'turn:돌다:동, left:왼쪽으로:부, corner:모퉁이:명'],
+    'turn:돌다, 돌리다, (off와 함께) 끄다:동, left:왼쪽으로:부, corner:모퉁이:명'],
   ['travel', 'The museum opens at ten.', '박물관은 10시에 문을 연다.',
     'museum:박물관:명, opens>open:열다, 펴다:동, ten:10, 열:명'],
   ['travel', 'We stay in a nice hotel.', '우리는 좋은 호텔에 머문다.',
-    'we:우리:대, stay:머무르다:동, nice:좋은, 멋진:형, hotel:호텔:명'],
+    'we:우리:대, stay:머무르다, (상태를) 유지하다:동, nice:좋은, 멋진:형, hotel:호텔:명'],
 
   ['shopping', 'How much are these shoes?', '이 신발은 얼마예요?',
     'how:어떻게, 얼마나:의, much:많은 (how much 얼마):형, these>this:이, 이것:대, shoes>shoe:신발:명'],
@@ -359,7 +379,7 @@ RAW.push(
   ['shopping', 'This store is open until nine.', '이 가게는 9시까지 문을 연다.',
     'this:이, 이것:대, store:가게:명, open:열려 있는:형, until:~까지:전, nine:9, 아홉:명'],
   ['shopping', 'These pants are too long.', '이 바지는 너무 길다.',
-    'these>this:이, 이것:대, pants:바지:명, too:너무:부, long:긴:형'],
+    'these>this:이, 이것:대, pants:바지:명, too:너무:부, long:긴, 오래:형'],
   ['shopping', 'Do you have a smaller size?', '더 작은 사이즈 있나요?',
     'you:너, 당신:대, have:가지다, 있다, 먹다:동, smaller>small:작은:형, size:크기, 사이즈:명'],
   ['shopping', 'I pay with cash.', '나는 현금으로 계산한다.',
@@ -369,9 +389,9 @@ RAW.push(
   ['shopping', 'She bought a new hat.', '그녀는 새 모자를 샀다.',
     'she:그녀:대, bought>buy:사다:동, new:새로운:형, hat:모자:명'],
   ['shopping', 'This bag is cheap but nice.', '이 가방은 싸지만 좋다.',
-    'this:이, 이것:대, bag:가방:명, cheap:싼:형, but:하지만:접, nice:좋은, 멋진:형'],
+    'this:이, 이것:대, bag:가방, 봉지:명, cheap:싼:형, but:하지만:접, nice:좋은, 멋진:형'],
   ['shopping', 'I am looking for a gift.', '나는 선물을 찾고 있다.',
-    'looking>look:보다, ~해 보이다:동, gift:선물:명'],
+    'looking>look:보다, ~해 보이다, (for와 함께) 찾다:동, gift:선물:명'],
 
   ['feelings', 'I am very happy today.', '나는 오늘 정말 행복하다.',
     'very:매우:부, happy:행복한:형, today:오늘:부'],
@@ -380,11 +400,11 @@ RAW.push(
   ['feelings', 'He is angry with me.', '그는 나에게 화가 났다.',
     'he:그:대, angry:화난:형, with:~으로, ~와 함께:전, me:나를, 나:대'],
   ['feelings', 'I am tired after work.', '나는 일이 끝나면 피곤하다.',
-    'tired:피곤한:형, after:~후에:전, work:일, 직장:명'],
+    'tired:피곤한:형, after:~후에:전, work:일, 직장, 작품:명'],
   ['feelings', 'We are excited about the trip.', '우리는 여행 때문에 신이 났다.',
     'we:우리:대, excited:신난, 들뜬:형, about:~에 대해:전, trip:여행:명'],
   ['feelings', 'My friend looks worried.', '내 친구는 걱정스러워 보인다.',
-    'my:나의:대, friend:친구:명, looks>look:보다, ~해 보이다:동, worried:걱정하는:형'],
+    'my:나의:대, friend:친구:명, looks>look:보다, ~해 보이다, (for와 함께) 찾다:동, worried:걱정하는:형'],
   ['feelings', 'I feel sorry for him.', '나는 그가 안됐다고 느낀다.',
     'feel:느끼다:동, sorry:미안한, 안된:형, him:그를:대'],
   ['feelings', 'They are proud of their son.', '그들은 아들을 자랑스러워한다.',
@@ -397,13 +417,13 @@ RAW.push(
   ['animals', 'The cat sleeps on the sofa.', '고양이가 소파 위에서 잔다.',
     'cat:고양이:명, sleeps>sleep:자다:동, sofa:소파:명'],
   ['animals', 'Dogs like to run.', '개는 달리는 것을 좋아한다.',
-    'dogs>dog:개:명, like:좋아하다:동, run:달리다:동'],
+    'dogs>dog:개:명, like:좋아하다:동, run:달리다, 운영하다:동'],
   ['animals', 'A bird is singing in the tree.', '새 한 마리가 나무에서 노래하고 있다.',
     'bird:새:명, singing>sing:노래하다:동, tree:나무:명'],
   ['animals', 'The elephant is very big.', '코끼리는 매우 크다.',
     'elephant:코끼리:명, very:매우:부, big:큰:형'],
   ['animals', 'Rabbits have long ears.', '토끼는 귀가 길다.',
-    'rabbits>rabbit:토끼:명, have:가지다, 있다, 먹다:동, long:긴:형, ears>ear:귀:명'],
+    'rabbits>rabbit:토끼:명, have:가지다, 있다, 먹다:동, long:긴, 오래:형, ears>ear:귀:명'],
   ['animals', 'Fish live in the water.', '물고기는 물속에 산다.',
     'fish:물고기:명, live:살다:동, water:물:명'],
   ['animals', 'I feed my puppy every day.', '나는 매일 강아지에게 밥을 준다.',
@@ -413,7 +433,7 @@ RAW.push(
   ['animals', 'Monkeys can climb trees.', '원숭이는 나무를 오를 수 있다.',
     'monkeys>monkey:원숭이:명, can:~할 수 있다, ~해도 된다:조, climb:오르다:동, trees>tree:나무:명'],
   ['animals', 'The horse runs fast.', '말은 빨리 달린다.',
-    'horse:말:명, runs>run:달리다:동, fast:빠르게:부'],
+    'horse:말:명, runs>run:달리다, 운영하다:동, fast:빠르게:부'],
 
   ['hobbies', 'I like to draw pictures.', '나는 그림 그리는 것을 좋아한다.',
     'like:좋아하다:동, draw:그리다:동, pictures>picture:그림, 사진:명'],
@@ -430,12 +450,438 @@ RAW.push(
   ['hobbies', "Let's play a game together.", '같이 게임하자.',
     'play:(운동·악기를) 하다, 놀다:동, game:게임, 경기:명, together:함께:부'],
   ['hobbies', 'I take pictures with my camera.', '나는 내 카메라로 사진을 찍는다.',
-    'take:타다, 가져가다, (사진을) 찍다:동, pictures>picture:그림, 사진:명, with:~으로, ~와 함께:전, my:나의:대, camera:카메라:명'],
+    'take:타다, 가져가다, (사진을) 찍다, (시간이) 걸리다:동, pictures>picture:그림, 사진:명, with:~으로, ~와 함께:전, my:나의:대, camera:카메라:명'],
   ['hobbies', 'My dad goes fishing on Saturday.', '우리 아빠는 토요일에 낚시하러 가신다.',
     'my:나의:대, dad:아빠:명, goes>go:가다:동, fishing:낚시:명, saturday:토요일:명'],
   ['hobbies', 'Singing makes me happy.', '노래하면 나는 행복해진다.',
-    'singing>sing:노래하다:동, makes>make:만들다:동, me:나를, 나:대, happy:행복한:형'],
+    'singing>sing:노래하다:동, makes>make:만들다, ~하게 하다, (실수를) 하다:동, me:나를, 나:대, happy:행복한:형'],
 );
+
+/* ===== 기본(중학교) 문장 — 현재완료·비교급·to부정사·동명사·관계대명사·수동태 등 ===== */
+const RAW_M = [
+  ['school', "I have finished my homework already.", '나는 이미 숙제를 끝냈다.',
+    'finished>finish:끝내다:동, homework:숙제:명, already:이미, 벌써:부'],
+  ['school', "Our teacher explained the problem clearly.", '선생님께서 그 문제를 분명하게 설명해 주셨다.',
+    'explained>explain:설명하다:동, problem:문제:명, clearly:분명하게, 또렷하게:부'],
+  ['school', "Science is more difficult than math for me.", '나에게는 과학이 수학보다 더 어렵다.',
+    'science:과학:명, difficult:어려운:형, than:~보다:접, math:수학:명'],
+  ['school', "We are preparing for the final exam.", '우리는 기말시험을 준비하고 있다.',
+    'preparing>prepare:준비하다:동, final:마지막의, 기말의:형, exam:시험:명'],
+  ['school', "Please raise your hand if you have a question.", '질문이 있으면 손을 들어 주세요.',
+    'raise:들어 올리다:동, hand:손:명, if:만약 ~라면:접, question:질문:명'],
+  ['school', "He was absent from school yesterday.", '그는 어제 학교에 결석했다.',
+    'absent:결석한, 없는:형, yesterday:어제:부'],
+  ['school', "The library is a good place to study.", '도서관은 공부하기 좋은 장소이다.',
+    'library:도서관:명, place:장소:명, study:공부하다:동'],
+  ['school', "I joined the school band last year.", '나는 작년에 학교 밴드에 들어갔다.',
+    'joined>join:가입하다, 함께하다:동, band:밴드, 악단:명, last:지난:형'],
+  ['school', "You should not be late for class.", '너는 수업에 늦으면 안 된다.',
+    'should:~해야 한다:조, late:늦은:형, class:수업, 반, 학급:명'],
+  ['school', "Our class won the soccer match.", '우리 반이 축구 경기에서 이겼다.',
+    'won>win:이기다:동, soccer:축구:명, match:경기, 시합:명'],
+
+  ['daily', "I usually get up at seven o'clock.", '나는 보통 7시에 일어난다.',
+    'usually:보통, 대개:부, get:얻다, 도착하다, ~하게 되다:동, seven:일곱, 7:명'],
+  ['daily', "My brother is good at cooking.", '우리 형은 요리를 잘한다.',
+    'brother:남자 형제(형, 오빠, 남동생):명, good:좋은, 잘하는:형, cooking>cook:요리하다:동'],
+  ['daily', "I forgot to bring my umbrella.", '나는 우산 가져오는 것을 잊었다.',
+    'forgot>forget:잊다:동, bring:가져오다:동, umbrella:우산:명'],
+  ['daily', "She spends a lot of time on her phone.", '그녀는 휴대폰에 많은 시간을 쓴다.',
+    'spends>spend:(시간·돈을) 쓰다:동, time:시간, ~번:명, phone:전화, 휴대폰:명'],
+  ['daily', "We had to wait for the bus for twenty minutes.", '우리는 버스를 20분 동안 기다려야 했다.',
+    'wait:기다리다:동, twenty:20, 스물:명, minutes>minute:분:명'],
+  ['daily', "My neighbor helped me carry the boxes.", '이웃이 내가 상자 나르는 것을 도와주었다.',
+    'neighbor:이웃:명, helped>help:돕다:동, carry:나르다, 들고 가다:동, boxes>box:상자:명'],
+  ['daily', "I have lived in this town since 2015.", '나는 2015년부터 이 마을에 살아 왔다.',
+    'lived>live:살다:동, town:마을, 동네:명, since:~부터, ~이후로:전'],
+  ['daily', "Turn off the light when you leave the room.", '방을 나갈 때는 불을 꺼라.',
+    'turn:돌다, 돌리다, (off와 함께) 끄다:동, light:빛, 불:명, leave:떠나다, 나가다:동'],
+  ['daily', "It takes ten minutes to walk to the park.", '공원까지 걸어서 10분 걸린다.',
+    'takes>take:타다, 가져가다, (사진을) 찍다, (시간이) 걸리다:동, walk:걷다:동, park:공원:명'],
+  ['daily', "I am looking for my lost key.", '나는 잃어버린 열쇠를 찾고 있다.',
+    'looking>look:보다, ~해 보이다, (for와 함께) 찾다:동, lost:잃어버린:형, key:열쇠, 비결:명'],
+
+  ['health', "Regular exercise keeps you healthy.", '규칙적인 운동은 너를 건강하게 해 준다.',
+    'regular:규칙적인, 정기적인:형, exercise:운동:명, keeps>keep:유지하다, 계속 ~하게 하다:동, healthy:건강한:형'],
+  ['health', "I have a terrible headache today.", '나는 오늘 머리가 심하게 아프다.',
+    'terrible:끔찍한, 심한:형, headache:두통:명, today:오늘:부'],
+  ['health', "You should drink more water every day.", '너는 매일 물을 더 많이 마셔야 한다.',
+    'should:~해야 한다:조, drink:마시다:동, more:더 많은:형'],
+  ['health', "Eating too much fast food is bad for your health.", '패스트푸드를 너무 많이 먹는 것은 건강에 나쁘다.',
+    'eating>eat:먹다:동, fast:빠른:형, bad:나쁜:형, health:건강:명'],
+  ['health', "He went to see a doctor because he had a fever.", '그는 열이 나서 의사에게 진찰을 받으러 갔다.',
+    'doctor:의사:명, because:~때문에:접, fever:열:명'],
+  ['health', "Getting enough sleep is very important.", '충분히 자는 것은 매우 중요하다.',
+    'enough:충분한:형, sleep:잠:명, important:중요한:형'],
+  ['health', "Wash your hands before every meal.", '매 식사 전에 손을 씻어라.',
+    'wash:씻다:동, hands>hand:손:명, meal:식사:명'],
+  ['health', "I hurt my leg while I was playing basketball.", '나는 농구를 하다가 다리를 다쳤다.',
+    'hurt:다치게 하다, 아프다:동, leg:다리:명, while:~하는 동안:접, basketball:농구:명'],
+  ['health', "Vegetables contain many vitamins.", '채소에는 비타민이 많이 들어 있다.',
+    'vegetables>vegetable:채소:명, contain:포함하다, 들어 있다:동, vitamins>vitamin:비타민:명'],
+  ['health', "Take this medicine three times a day.", '이 약을 하루에 세 번 드세요.',
+    'medicine:약, 의학:명, three:셋, 3:명, times>time:시간, ~번:명'],
+
+  ['travel', "Have you ever been to Jeju Island?", '제주도에 가 본 적이 있니?',
+    'ever:(경험) 지금까지, 한 번이라도:부, been>be:있다, ~이다:동, island:섬:명'],
+  ['travel', "We visited a famous museum in Paris.", '우리는 파리에서 유명한 박물관을 방문했다.',
+    'visited>visit:방문하다:동, famous:유명한:형, museum:박물관:명'],
+  ['travel', "Could you tell me the way to the airport?", '공항 가는 길을 알려 주시겠어요?',
+    'could:~해 주시겠어요(공손):조, tell:말하다, 이야기하다, 알려 주다:동, way:길, 방법:명, airport:공항:명'],
+  ['travel', "The flight was delayed because of the storm.", '폭풍 때문에 비행기가 늦어졌다.',
+    'flight:비행, 항공편:명, delayed>delay:늦추다, 지연시키다:동, storm:폭풍:명'],
+  ['travel', "I booked a room at a hotel near the beach.", '나는 해변 근처 호텔에 방을 예약했다.',
+    'booked>book:예약하다:동, hotel:호텔:명, near:~가까이에:전, beach:해변:명'],
+  ['travel', "Don't forget to bring your passport.", '여권 가져오는 것 잊지 마.',
+    'forget:잊다:동, bring:가져오다:동, passport:여권:명'],
+  ['travel', "The view from the mountain was amazing.", '산에서 본 경치는 놀라웠다.',
+    'view:경치, 전망:명, mountain:산:명, amazing:놀라운:형'],
+  ['travel', "We traveled around the country by train.", '우리는 기차로 전국을 여행했다.',
+    'traveled>travel:여행하다, 이동하다:동, around:~주위에, 여기저기:전, country:나라, 시골:명, train:기차:명'],
+  ['travel', "How long does it take to get to Busan?", '부산까지 가는 데 얼마나 걸리나요?',
+    'long:긴, 오래:형, take:타다, 가져가다, (사진을) 찍다, (시간이) 걸리다:동, get:얻다, 도착하다, ~하게 되다:동'],
+  ['travel', "I bought some souvenirs for my friends.", '나는 친구들에게 줄 기념품을 몇 개 샀다.',
+    'bought>buy:사다:동, souvenirs>souvenir:기념품:명, friends>friend:친구:명'],
+
+  ['feelings', "I was so nervous before the speech.", '나는 발표 전에 너무 긴장했다.',
+    'nervous:긴장한, 불안한:형, before:~전에:전, speech:연설, 발표, 말:명'],
+  ['feelings', "She felt proud of her little sister.", '그녀는 여동생이 자랑스러웠다.',
+    'felt>feel:느끼다:동, proud:자랑스러운:형, sister:여자 형제(언니, 누나, 여동생):명'],
+  ['feelings', "I'm worried about the test results.", '나는 시험 결과가 걱정된다.',
+    'worried:걱정하는:형, about:~에 대해:전, test:시험:명, results>result:결과:명'],
+  ['feelings', "The movie made everyone cry.", '그 영화는 모두를 울게 만들었다.',
+    'movie:영화:명, made>make:만들다, ~하게 하다, (실수를) 하다:동, everyone:모든 사람:대, cry:울다:동'],
+  ['feelings', "He was disappointed with the result.", '그는 그 결과에 실망했다.',
+    'disappointed:실망한:형, result:결과:명'],
+  ['feelings', "I'm excited to see you again.", '너를 다시 보게 되어 신난다.',
+    'excited:신난, 들뜬:형, again:다시:부'],
+  ['feelings', "Don't be afraid of making mistakes.", '실수하는 것을 두려워하지 마.',
+    'afraid:두려워하는:형, making>make:만들다, ~하게 하다, (실수를) 하다:동, mistakes>mistake:실수:명'],
+  ['feelings', "She was surprised at the news.", '그녀는 그 소식에 놀랐다.',
+    'surprised:놀란:형, news:소식, 뉴스:명'],
+  ['feelings', "I feel lonely when I am alone.", '나는 혼자 있을 때 외롭다.',
+    'feel:느끼다:동, lonely:외로운:형, alone:혼자:형'],
+  ['feelings', "Thank you for being so kind to me.", '나에게 그렇게 친절하게 대해 줘서 고마워.',
+    'thank:고마워하다:동, kind:친절한:형'],
+
+  ['hobbies', "I enjoy listening to music in my free time.", '나는 여가 시간에 음악 듣는 것을 즐긴다.',
+    'enjoy:즐기다:동, listening>listen:듣다:동, music:음악:명, free:자유로운, 한가한:형'],
+  ['hobbies', "My sister has been learning the piano for five years.", '우리 언니는 5년 동안 피아노를 배워 왔다.',
+    'learning>learn:배우다:동, piano:피아노:명, years>year:해, 년:명'],
+  ['hobbies', "Collecting stamps is my favorite hobby.", '우표 모으기는 내가 가장 좋아하는 취미이다.',
+    'collecting>collect:모으다:동, stamps>stamp:우표:명, favorite:가장 좋아하는:형, hobby:취미:명'],
+  ['hobbies', "He is interested in drawing cartoons.", '그는 만화 그리는 데 관심이 있다.',
+    'interested:관심 있는:형, drawing>draw:그리다:동, cartoons>cartoon:만화:명'],
+  ['hobbies', "We go camping in the mountains every summer.", '우리는 여름마다 산으로 캠핑을 간다.',
+    'camping:캠핑:명, mountains>mountain:산:명, summer:여름:명'],
+  ['hobbies', "I started writing a diary in English.", '나는 영어로 일기를 쓰기 시작했다.',
+    'started>start:시작하다:동, writing>write:쓰다:동, diary:일기:명, english:영어:명'],
+  ['hobbies', "Playing chess helps me think carefully.", '체스를 하면 신중하게 생각하는 데 도움이 된다.',
+    'chess:체스:명, helps>help:돕다:동, think:생각하다:동, carefully:신중하게, 조심스럽게:부'],
+  ['hobbies', "She practices dancing for an hour every day.", '그녀는 매일 한 시간씩 춤 연습을 한다.',
+    'practices>practice:연습하다:동, dancing>dance:춤추다:동, hour:시간:명'],
+  ['hobbies', "Reading novels is more fun than watching TV.", '소설 읽기가 TV 보는 것보다 더 재미있다.',
+    'novels>novel:소설:명, fun:재미:명, watching>watch:보다:동'],
+  ['hobbies', "I want to learn how to play the guitar.", '나는 기타 치는 법을 배우고 싶다.',
+    'learn:배우다:동, how:어떻게, 얼마나:의, guitar:기타:명'],
+
+  ['nature', "We must protect the environment.", '우리는 환경을 보호해야 한다.',
+    'must:~해야 한다:조, protect:보호하다:동, environment:환경:명'],
+  ['nature', "Plastic bags are harmful to sea animals.", '비닐봉지는 바다 동물에게 해롭다.',
+    'plastic:플라스틱의:형, bags>bag:가방, 봉지:명, harmful:해로운:형, sea:바다:명'],
+  ['nature', "Let's save energy by turning off the lights.", '불을 꺼서 에너지를 아끼자.',
+    'save:구하다, 아끼다, 저축하다:동, energy:에너지:명, turning>turn:돌다, 돌리다, (off와 함께) 끄다:동'],
+  ['nature', "Many trees were cut down in the forest.", '숲에서 많은 나무가 베어졌다.',
+    'trees>tree:나무:명, cut:자르다:동, forest:숲:명'],
+  ['nature', "The air in the city is getting worse.", '도시의 공기가 점점 나빠지고 있다.',
+    'air:공기:명, city:도시:명, worse:더 나쁜:형'],
+  ['nature', "We should recycle paper and cans.", '우리는 종이와 캔을 재활용해야 한다.',
+    'recycle:재활용하다:동, paper:종이:명, cans>can:캔, 깡통:명'],
+  ['nature', "Some animals are in danger of disappearing.", '어떤 동물들은 사라질 위험에 처해 있다.',
+    'animals>animal:동물:명, danger:위험:명, disappearing>disappear:사라지다:동'],
+  ['nature', "The river was polluted by factories.", '그 강은 공장들 때문에 오염되었다.',
+    'river:강:명, polluted>pollute:오염시키다:동, factories>factory:공장:명'],
+  ['nature', "Planting trees helps clean the air.", '나무를 심는 것은 공기를 깨끗하게 하는 데 도움이 된다.',
+    'planting>plant:심다:동, helps>help:돕다:동, clean:청소하다, 깨끗하게 하다:동'],
+  ['nature', "Use a cup instead of a paper cup.", '종이컵 대신 컵을 써라.',
+    'use:쓰다, 사용하다:동, cup:컵:명, instead:대신에:부'],
+
+  ['science', "Water boils at 100 degrees Celsius.", '물은 섭씨 100도에서 끓는다.',
+    'boils>boil:끓다:동, degrees>degree:(온도의) 도:명'],
+  ['science', "The earth goes around the sun.", '지구는 태양 주위를 돈다.',
+    'earth:지구, 땅:명, around:~주위에, 여기저기:전, sun:태양:명'],
+  ['science', "Plants need sunlight to grow.", '식물은 자라기 위해 햇빛이 필요하다.',
+    'plants>plant:식물:명, sunlight:햇빛:명, grow:자라다, 성장하다:동'],
+  ['science', "Scientists did an experiment in the lab.", '과학자들이 실험실에서 실험을 했다.',
+    'scientists>scientist:과학자:명, experiment:실험:명, lab:실험실:명'],
+  ['science', "The moon is smaller than the earth.", '달은 지구보다 작다.',
+    'moon:달:명, smaller>small:작은:형, than:~보다:접'],
+  ['science', "Light travels faster than sound.", '빛은 소리보다 더 빨리 이동한다.',
+    'light:빛, 불:명, travels>travel:여행하다, 이동하다:동, faster>fast:빠르게:부, sound:소리:명'],
+  ['science', "Ice melts when it gets warm.", '얼음은 따뜻해지면 녹는다.',
+    'ice:얼음:명, melts>melt:녹다:동, warm:따뜻한:형'],
+  ['science', "The human body is made up of cells.", '인간의 몸은 세포로 이루어져 있다.',
+    'human:인간의:형, body:몸:명, made>make:만들다, ~하게 하다, (실수를) 하다:동, cells>cell:세포:명'],
+  ['science', "Who invented the telephone?", '누가 전화기를 발명했나요?',
+    'who:누가:의, invented>invent:발명하다:동, telephone:전화기:명'],
+  ['science', "Our planet is about 4.5 billion years old.", '우리 행성은 약 45억 살이다.',
+    'planet:행성:명, about:약, ~에 대해:부, billion:10억:명'],
+
+  ['culture', "Koreans eat rice cake soup on New Year's Day.", '한국인들은 설날에 떡국을 먹는다.',
+    'koreans>korean:한국인:명, rice:밥, 쌀:명, cake:케이크, 떡:명, soup:수프, 국:명'],
+  ['culture', "Bowing is a way of showing respect.", '절하는 것은 존경을 나타내는 방법이다.',
+    'bowing>bow:절하다:동, way:길, 방법:명, showing>show:보여 주다:동, respect:존경:명'],
+  ['culture', "Each country has its own traditions.", '나라마다 고유한 전통이 있다.',
+    'each:각각의:형, own:자신의:형, traditions>tradition:전통:명'],
+  ['culture', "The festival is held every October.", '그 축제는 매년 10월에 열린다.',
+    'festival:축제:명, held>hold:열다, 개최하다:동, october:10월:명'],
+  ['culture', "Hangeul was created by King Sejong.", '한글은 세종대왕이 만들었다.',
+    'created>create:만들다, 창조하다:동, king:왕:명'],
+  ['culture', "People in different countries have different customs.", '다른 나라 사람들은 다른 관습을 가지고 있다.',
+    'people:사람들:명, different:다른:형, customs>custom:관습:명'],
+  ['culture', "K-pop is popular all over the world.", 'K팝은 전 세계에서 인기가 있다.',
+    'popular:인기 있는:형, world:세계:명'],
+  ['culture', "We wear hanbok on special holidays.", '우리는 특별한 명절에 한복을 입는다.',
+    'wear:입다:동, special:특별한:형, holidays>holiday:휴일, 명절:명'],
+  ['culture', "It is polite to take off your shoes inside.", '실내에서 신발을 벗는 것이 예의 바르다.',
+    'polite:예의 바른:형, shoes>shoe:신발:명, inside:안에, 실내에서:부'],
+  ['culture', "The painting was drawn about 500 years ago.", '그 그림은 약 500년 전에 그려졌다.',
+    'painting:그림:명, drawn>draw:그리다:동, ago:~전에:부'],
+
+  ['career', "I want to become a nurse in the future.", '나는 미래에 간호사가 되고 싶다.',
+    'become:~이 되다:동, nurse:간호사:명, future:미래:명'],
+  ['career', "My dream is to design beautiful buildings.", '내 꿈은 아름다운 건물을 설계하는 것이다.',
+    'dream:꿈:명, design:설계하다, 디자인하다:동, beautiful:아름다운:형, buildings>building:건물:명'],
+  ['career', "She works as a reporter for a newspaper.", '그녀는 신문사에서 기자로 일한다.',
+    'works>work:일하다:동, reporter:기자:명, newspaper:신문:명'],
+  ['career', "What do you want to be when you grow up?", '너는 커서 무엇이 되고 싶니?',
+    'want:원하다:동, grow:자라다, 성장하다:동'],
+  ['career', "A firefighter has a dangerous job.", '소방관은 위험한 일을 한다.',
+    'firefighter:소방관:명, dangerous:위험한:형, job:직업, 일:명'],
+  ['career', "You need to practice hard to be a singer.", '가수가 되려면 열심히 연습해야 한다.',
+    'need:필요하다:동, practice:연습하다:동, hard:열심히:부, singer:가수:명'],
+  ['career', "My uncle runs a small restaurant.", '우리 삼촌은 작은 식당을 운영하신다.',
+    'uncle:삼촌:명, runs>run:달리다, 운영하다:동, restaurant:식당:명'],
+  ['career', "He is good at fixing computers.", '그는 컴퓨터를 고치는 것을 잘한다.',
+    'fixing>fix:고치다:동, computers>computer:컴퓨터:명'],
+  ['career', "Pilots have to know a lot about the weather.", '조종사는 날씨에 대해 많이 알아야 한다.',
+    'pilots>pilot:조종사:명, know:알다:동, weather:날씨:명'],
+  ['career', "Find a job that you really love.", '네가 정말 좋아하는 일을 찾아라.',
+    'find:찾다:동, job:직업, 일:명, really:정말:부, love:사랑하다, 아주 좋아하다:동'],
+];
+
+/* ===== 심화(고등학교) 문장 — 분사구문·관계부사·가정법·강조·도치 등, 교과서·수능 어휘 ===== */
+const RAW_H = [
+  ['nature', "Climate change poses a serious threat to the planet.", '기후 변화는 지구에 심각한 위협이 된다.',
+    'climate:기후:명, poses>pose:(위협·문제를) 제기하다:동, serious:심각한:형, threat:위협:명'],
+  ['nature', "Rising sea levels could flood many coastal cities.", '해수면 상승으로 많은 해안 도시가 물에 잠길 수 있다.',
+    'rising>rise:오르다:동, levels>level:수준, 높이:명, flood:물에 잠기게 하다:동, coastal:해안의:형'],
+  ['nature', "We need to reduce our dependence on fossil fuels.", '우리는 화석 연료에 대한 의존을 줄여야 한다.',
+    'reduce:줄이다:동, dependence:의존:명, fossil:화석:명, fuels>fuel:연료:명'],
+  ['nature', "Renewable energy, such as solar and wind power, is becoming cheaper.", '태양광, 풍력 같은 재생 에너지가 점점 저렴해지고 있다.',
+    'renewable:재생 가능한:형, solar:태양의:형, power:힘, 전력:명, cheaper>cheap:싼:형'],
+  ['nature', "Deforestation destroys the habitats of countless species.", '삼림 벌채는 셀 수 없이 많은 종의 서식지를 파괴한다.',
+    'deforestation:삼림 벌채:명, destroys>destroy:파괴하다:동, habitats>habitat:서식지:명, countless:셀 수 없이 많은:형, species:종(생물):명'],
+  ['nature', "Individual efforts alone cannot solve environmental problems.", '개인의 노력만으로는 환경 문제를 해결할 수 없다.',
+    'individual:개인의:형, efforts>effort:노력:명, solve:해결하다:동, environmental:환경의:형'],
+  ['nature', "The government introduced strict regulations on carbon emissions.", '정부는 탄소 배출에 대한 엄격한 규제를 도입했다.',
+    'introduced>introduce:도입하다, 소개하다:동, strict:엄격한:형, regulations>regulation:규제, 규정:명, carbon:탄소:명, emissions>emission:배출:명'],
+  ['nature', "Biodiversity is essential for a healthy ecosystem.", '생물 다양성은 건강한 생태계에 꼭 필요하다.',
+    'biodiversity:생물 다양성:명, essential:필수적인:형, ecosystem:생태계:명'],
+  ['nature', "Not until the ice began melting did people take the issue seriously.", '얼음이 녹기 시작하고 나서야 사람들은 그 문제를 심각하게 받아들였다.',
+    'until:~까지:전, melting>melt:녹다:동, issue:문제, 쟁점:명, seriously:심각하게, 진지하게:부'],
+  ['nature', "Sustainable development meets present needs without harming the future.", '지속 가능한 발전은 미래를 해치지 않고 현재의 필요를 충족한다.',
+    'sustainable:지속 가능한:형, development:발전, 개발, 발달:명, meets>meet:충족시키다, 만나다:동, harming>harm:해치다:동'],
+
+  ['science', "The theory was supported by a number of experiments.", '그 이론은 여러 실험으로 뒷받침되었다.',
+    'theory:이론:명, supported>support:지지하다, 뒷받침하다:동, number:수, 숫자:명, experiments>experiment:실험:명'],
+  ['science', "Gravity is the force that pulls objects toward the earth.", '중력은 물체를 지구 쪽으로 끌어당기는 힘이다.',
+    'gravity:중력:명, force:힘:명, pulls>pull:끌어당기다:동, objects>object:물체:명, toward:~쪽으로:전'],
+  ['science', "Researchers analyzed the data collected over ten years.", '연구자들은 10년 동안 모은 자료를 분석했다.',
+    'researchers>researcher:연구자:명, analyzed>analyze:분석하다:동, data:자료, 데이터:명, collected>collect:모으다:동'],
+  ['science', "The hypothesis must be tested before it is accepted.", '가설은 받아들여지기 전에 검증되어야 한다.',
+    'hypothesis:가설:명, tested>test:시험하다, 검증하다:동, accepted>accept:받아들이다:동'],
+  ['science', "Genes determine many of our physical characteristics.", '유전자는 우리의 많은 신체적 특징을 결정한다.',
+    'genes>gene:유전자:명, determine:결정하다:동, physical:신체의, 물리적인:형, characteristics>characteristic:특징:명'],
+  ['science', "Vaccines have saved millions of lives.", '백신은 수백만 명의 생명을 구했다.',
+    'vaccines>vaccine:백신:명, saved>save:구하다, 아끼다, 저축하다:동, millions>million:백만:명, lives>life:삶, 생명:명'],
+  ['science', "The universe is believed to be expanding.", '우주는 팽창하고 있는 것으로 여겨진다.',
+    'universe:우주:명, believed>believe:믿다:동, expanding>expand:팽창하다, 확장하다:동'],
+  ['science', "Bacteria can survive in extreme environments.", '박테리아는 극한 환경에서도 살아남을 수 있다.',
+    'bacteria:박테리아, 세균:명, survive:살아남다:동, extreme:극단적인, 극한의:형, environments>environment:환경:명'],
+  ['science', "The results of the study were published in a scientific journal.", '그 연구 결과는 과학 학술지에 발표되었다.',
+    'study:연구:명, published>publish:출판하다, 발표하다:동, scientific:과학의:형, journal:학술지, 일지:명'],
+  ['science', "Had he not made that discovery, medicine would be very different today.", '그가 그 발견을 하지 않았더라면 오늘날 의학은 아주 달랐을 것이다.',
+    'discovery:발견:명, medicine:약, 의학:명, different:다른:형'],
+
+  ['tech', "Artificial intelligence is transforming the way we work.", '인공지능은 우리가 일하는 방식을 바꾸고 있다.',
+    'artificial:인공의:형, intelligence:지능:명, transforming>transform:바꾸다, 변형시키다:동'],
+  ['tech', "Smartphones have made information accessible to everyone.", '스마트폰은 정보를 모든 사람이 접근할 수 있게 만들었다.',
+    'smartphones>smartphone:스마트폰:명, information:정보:명, accessible:접근 가능한:형'],
+  ['tech', "Personal data should be protected from hackers.", '개인 정보는 해커로부터 보호되어야 한다.',
+    'personal:개인의:형, protected>protect:보호하다:동, hackers>hacker:해커:명'],
+  ['tech', "Robots are replacing humans in many factories.", '많은 공장에서 로봇이 사람을 대신하고 있다.',
+    'robots>robot:로봇:명, replacing>replace:대신하다, 교체하다:동, humans>human:인간:명'],
+  ['tech', "The device allows users to control their homes remotely.", '그 기기는 사용자가 집을 원격으로 제어할 수 있게 해 준다.',
+    'device:기기, 장치:명, allows>allow:허락하다, ~할 수 있게 하다:동, users>user:사용자:명, control:제어하다:동, remotely:원격으로:부'],
+  ['tech', "Excessive screen time can affect children's development.", '지나친 화면 사용 시간은 아이들의 발달에 영향을 줄 수 있다.',
+    'excessive:지나친:형, screen:화면:명, affect:영향을 주다:동, development:발전, 개발, 발달:명'],
+  ['tech', "Online platforms have changed how people shop.", '온라인 플랫폼은 사람들이 쇼핑하는 방식을 바꾸어 놓았다.',
+    'online:온라인의:형, platforms>platform:플랫폼:명, changed>change:바꾸다:동'],
+  ['tech', "Self-driving cars still face many technical challenges.", '자율 주행 자동차는 아직 많은 기술적 난제에 부딪혀 있다.',
+    'still:아직도:부, face:직면하다:동, technical:기술적인:형, challenges>challenge:도전, 난제:명'],
+  ['tech', "Engineers are developing batteries that last longer.", '엔지니어들은 더 오래가는 배터리를 개발하고 있다.',
+    'engineers>engineer:기술자, 엔지니어:명, developing>develop:개발하다:동, batteries>battery:배터리:명, last:지속되다:동'],
+  ['tech', "Technology itself is neither good nor bad.", '기술 그 자체는 좋은 것도 나쁜 것도 아니다.',
+    'technology:기술:명, itself:그 자체:대, neither:(nor와 함께) ~도 아니고:부'],
+
+  ['society', "Everyone deserves equal opportunities regardless of gender.", '모든 사람은 성별에 관계없이 동등한 기회를 누릴 자격이 있다.',
+    'deserves>deserve:~할 자격이 있다:동, equal:동등한:형, opportunities>opportunity:기회:명, regardless:(of와 함께) ~에 관계없이:부, gender:성별:명'],
+  ['society', "The aging population is a major concern in Korea.", '고령화하는 인구는 한국의 주요 걱정거리이다.',
+    'aging:나이 들어 가는:형, population:인구:명, major:주요한:형, concern:걱정, 관심사:명'],
+  ['society', "Citizens have the right to vote in elections.", '시민은 선거에서 투표할 권리가 있다.',
+    'citizens>citizen:시민:명, right:권리:명, vote:투표하다:동, elections>election:선거:명'],
+  ['society', "Volunteers contributed to the local community.", '자원봉사자들은 지역 사회에 이바지했다.',
+    'volunteers>volunteer:자원봉사자:명, contributed>contribute:기여하다:동, local:지역의:형, community:공동체, 지역 사회:명'],
+  ['society', "Discrimination against minorities still exists.", '소수자에 대한 차별은 여전히 존재한다.',
+    'discrimination:차별:명, against:~에 반대하여, ~에 대해:전, minorities>minority:소수자, 소수:명, exists>exist:존재하다:동'],
+  ['society', "The law was passed despite strong opposition.", '그 법은 강한 반대에도 불구하고 통과되었다.',
+    'law:법:명, passed>pass:통과하다, 지나가다:동, despite:~에도 불구하고:전, opposition:반대:명'],
+  ['society', "Social media influences public opinion.", '소셜 미디어는 여론에 영향을 미친다.',
+    'social:사회의:형, influences>influence:영향을 미치다:동, public:대중의, 공공의:형, opinion:의견:명'],
+  ['society', "The gap between the rich and the poor is widening.", '부자와 가난한 사람의 격차가 커지고 있다.',
+    'gap:격차, 틈:명, between:~사이에:전, rich:부유한:형, poor:가난한:형, widening>widen:넓어지다:동'],
+  ['society', "It is the responsibility of adults to protect children.", '아이들을 보호하는 것은 어른들의 책임이다.',
+    'responsibility:책임:명, adults>adult:어른:명, protect:보호하다:동'],
+  ['society', "Freedom of speech is a fundamental human right.", '표현의 자유는 기본적인 인권이다.',
+    'freedom:자유:명, speech:연설, 발표, 말:명, fundamental:근본적인, 기본적인:형'],
+
+  ['economy', "Prices have risen sharply due to inflation.", '물가가 인플레이션 때문에 급격히 올랐다.',
+    'prices>price:가격:명, risen>rise:오르다:동, sharply:급격히:부, due:(to와 함께) ~때문에:형, inflation:인플레이션, 물가 상승:명'],
+  ['economy', "The company invested heavily in new technology.", '그 회사는 신기술에 많이 투자했다.',
+    'company:회사:명, invested>invest:투자하다:동, heavily:심하게, 많이:부'],
+  ['economy', "Consumers tend to buy more when prices are low.", '소비자는 가격이 낮을 때 더 많이 사는 경향이 있다.',
+    'consumers>consumer:소비자:명, tend:~하는 경향이 있다:동, low:낮은:형'],
+  ['economy', "The demand for electric cars is increasing.", '전기차에 대한 수요가 늘고 있다.',
+    'demand:수요, 요구:명, electric:전기의:형, increasing>increase:증가하다, 증가시키다:동'],
+  ['economy', "Many workers lost their jobs during the recession.", '불황 동안 많은 노동자가 일자리를 잃었다.',
+    'workers>worker:노동자:명, lost>lose:잃다:동, during:~동안:전, recession:불황, 경기 후퇴:명'],
+  ['economy', "Korea exports semiconductors to many countries.", '한국은 많은 나라에 반도체를 수출한다.',
+    'exports>export:수출하다:동, semiconductors>semiconductor:반도체:명'],
+  ['economy', "Saving money is wise, but spending wisely matters too.", '돈을 모으는 것은 현명하지만, 현명하게 쓰는 것도 중요하다.',
+    'saving>save:구하다, 아끼다, 저축하다:동, wise:현명한:형, spending>spend:(시간·돈을) 쓰다:동, wisely:현명하게:부, matters>matter:중요하다:동'],
+  ['economy', "The startup attracted investors with its creative idea.", '그 신생 기업은 창의적인 아이디어로 투자자를 끌어들였다.',
+    'startup:신생 기업:명, attracted>attract:끌어들이다:동, investors>investor:투자자:명, creative:창의적인:형'],
+  ['economy', "Global trade connects economies around the world.", '세계 무역은 전 세계의 경제를 연결한다.',
+    'global:세계적인:형, trade:무역:명, connects>connect:연결하다:동, economies>economy:경제:명'],
+  ['economy', "The more you earn, the more taxes you pay.", '더 많이 벌수록 세금을 더 많이 낸다.',
+    'earn:(돈을) 벌다:동, taxes>tax:세금:명, pay:지불하다, 계산하다:동'],
+
+  ['culture', "Language reflects the way people think.", '언어는 사람들이 생각하는 방식을 반영한다.',
+    'language:언어:명, reflects>reflect:반영하다:동, think:생각하다:동'],
+  ['culture', "Cultural differences can lead to misunderstandings.", '문화적 차이는 오해로 이어질 수 있다.',
+    'cultural:문화의:형, differences>difference:차이:명, lead:이끌다, (to와 함께) ~로 이어지다:동, misunderstandings>misunderstanding:오해:명'],
+  ['culture', "The museum preserves ancient works of art.", '그 박물관은 고대 미술품을 보존한다.',
+    'preserves>preserve:보존하다:동, ancient:고대의:형, works>work:일, 직장, 작품:명, art:예술, 미술:명'],
+  ['culture', "Traditional music is being revived by young artists.", '전통 음악이 젊은 예술가들에 의해 되살아나고 있다.',
+    'traditional:전통적인:형, revived>revive:되살리다:동, artists>artist:예술가:명'],
+  ['culture', "Respecting diversity makes a society stronger.", '다양성을 존중하는 것은 사회를 더 강하게 만든다.',
+    'respecting>respect:존중하다:동, diversity:다양성:명, society:사회:명, stronger>strong:강한, 힘센:형'],
+  ['culture', "The novel was translated into more than thirty languages.", '그 소설은 30개가 넘는 언어로 번역되었다.',
+    'novel:소설:명, translated>translate:번역하다:동, thirty:30, 서른:명'],
+  ['culture', "Food is an important part of a nation's identity.", '음식은 한 나라 정체성의 중요한 부분이다.',
+    "part:부분:명, nation's>nation:국가:명, identity:정체성:명"],
+  ['culture', "Hanok is designed to stay cool in summer and warm in winter.", '한옥은 여름에는 시원하고 겨울에는 따뜻하도록 설계되었다.',
+    'designed>design:설계하다, 디자인하다:동, stay:머무르다, (상태를) 유지하다:동, cool:시원한:형'],
+  ['culture', "Movies often shape our image of other countries.", '영화는 종종 다른 나라에 대한 우리의 이미지를 형성한다.',
+    'often:종종, 자주:부, shape:형성하다:동, image:이미지, 인상:명'],
+  ['culture', "Globalization has spread Korean culture worldwide.", '세계화는 한국 문화를 전 세계로 퍼뜨렸다.',
+    'globalization:세계화:명, spread:퍼지다, 퍼뜨리다:동, culture:문화:명, worldwide:전 세계적으로:부'],
+
+  ['career', "Choosing a career requires careful thought.", '진로를 정하는 데에는 신중한 생각이 필요하다.',
+    'choosing>choose:선택하다, 고르다:동, career:진로, 직업:명, requires>require:필요로 하다:동, careful:신중한:형, thought:생각:명'],
+  ['career', "Employers value communication skills highly.", '고용주들은 의사소통 능력을 높이 평가한다.',
+    'employers>employer:고용주:명, value:소중히 여기다, 평가하다:동, communication:의사소통:명, skills>skill:기술, 능력:명, highly:높이, 매우:부'],
+  ['career', "She applied for an internship at a law firm.", '그녀는 법률 회사의 인턴십에 지원했다.',
+    'applied>apply:지원하다, 적용하다:동, internship:인턴십:명, firm:회사:명'],
+  ['career', "Experience is just as important as qualifications.", '경험은 자격만큼이나 중요하다.',
+    'experience:경험:명, qualifications>qualification:자격:명'],
+  ['career', "Many jobs that exist today did not exist ten years ago.", '오늘날 있는 많은 직업이 10년 전에는 없었다.',
+    'jobs>job:직업, 일:명, exist:존재하다:동, ago:~전에:부'],
+  ['career', "He finally achieved his goal after years of effort.", '그는 수년간의 노력 끝에 마침내 목표를 이루었다.',
+    'finally:마침내:부, achieved>achieve:이루다, 성취하다:동, goal:목표:명, effort:노력:명'],
+  ['career', "Finding a balance between work and life is not easy.", '일과 삶의 균형을 찾는 것은 쉽지 않다.',
+    'finding>find:찾다:동, balance:균형:명, life:삶, 생명:명'],
+  ['career', "The interview gave me a chance to show my abilities.", '그 면접은 내 능력을 보여 줄 기회를 주었다.',
+    'interview:면접, 인터뷰:명, chance:기회:명, abilities>ability:능력:명'],
+  ['career', "Whatever job you choose, do your best.", '어떤 일을 선택하든 최선을 다해라.',
+    'whatever:무엇이든, 어떤 ~이든:대, choose:선택하다, 고르다:동, best:최선, 최고:명'],
+  ['career', "Passion and persistence are the keys to success.", '열정과 끈기가 성공의 열쇠다.',
+    'passion:열정:명, persistence:끈기:명, keys>key:열쇠, 비결:명, success:성공:명'],
+
+  ['history', "The war ended in 1945 after six years of fighting.", '그 전쟁은 6년간의 싸움 끝에 1945년에 끝났다.',
+    'war:전쟁:명, ended>end:끝나다:동, fighting>fight:싸우다:동'],
+  ['history', "The ancient Egyptians built huge pyramids.", '고대 이집트인들은 거대한 피라미드를 지었다.',
+    'ancient:고대의:형, built>build:짓다, 쌓다:동, huge:거대한:형, pyramids>pyramid:피라미드:명'],
+  ['history', "Korea was liberated from Japanese rule in 1945.", '한국은 1945년에 일본의 지배에서 해방되었다.',
+    'liberated>liberate:해방시키다:동, rule:지배, 규칙:명'],
+  ['history', "The invention of printing changed the course of history.", '인쇄술의 발명은 역사의 흐름을 바꾸었다.',
+    'invention:발명:명, printing:인쇄:명, course:흐름, 과정:명, history:역사:명'],
+  ['history', "Historians study the past to understand the present.", '역사가들은 현재를 이해하기 위해 과거를 연구한다.',
+    'historians>historian:역사가:명, past:과거:명, understand:이해하다:동, present:현재:명'],
+  ['history', "The empire collapsed due to internal conflicts.", '그 제국은 내부 갈등 때문에 무너졌다.',
+    'empire:제국:명, collapsed>collapse:무너지다:동, internal:내부의:형, conflicts>conflict:갈등, 충돌:명'],
+  ['history', "Many people sacrificed their lives for independence.", '많은 사람들이 독립을 위해 목숨을 바쳤다.',
+    'sacrificed>sacrifice:희생하다:동, independence:독립:명'],
+  ['history', "The Silk Road connected the East and the West.", '비단길은 동양과 서양을 연결했다.',
+    'silk:비단:명, connected>connect:연결하다:동, east:동쪽, 동양:명, west:서쪽, 서양:명'],
+  ['history', "Those who forget history are bound to repeat it.", '역사를 잊는 사람들은 그것을 되풀이하기 마련이다.',
+    'forget:잊다:동, bound:(to와 함께) 반드시 ~하게 되는:형, repeat:반복하다:동'],
+  ['history', "The Industrial Revolution began in Britain.", '산업 혁명은 영국에서 시작되었다.',
+    'industrial:산업의:형, revolution:혁명:명, began>begin:시작하다:동'],
+
+  ['mind', "Stress can have a negative effect on your health.", '스트레스는 건강에 부정적인 영향을 줄 수 있다.',
+    'stress:스트레스:명, negative:부정적인:형, effect:영향, 효과:명'],
+  ['mind', "Being grateful makes people happier.", '감사하는 마음은 사람들을 더 행복하게 만든다.',
+    'grateful:감사하는:형, happier>happy:행복한:형'],
+  ['mind', "Confidence comes from preparation.", '자신감은 준비에서 나온다.',
+    'confidence:자신감:명, preparation:준비:명'],
+  ['mind', "Try to see things from other people's perspectives.", '다른 사람들의 관점에서 상황을 보려고 노력해라.',
+    'try:노력하다, 시도하다:동, things>thing:것, 일:명, perspectives>perspective:관점:명'],
+  ['mind', "Failure is an opportunity to learn and grow.", '실패는 배우고 성장할 기회이다.',
+    'failure:실패:명, opportunity:기회:명, grow:자라다, 성장하다:동'],
+  ['mind', "Empathy helps us build better relationships.", '공감은 우리가 더 나은 관계를 맺도록 도와준다.',
+    'empathy:공감:명, build:짓다, 쌓다:동, relationships>relationship:관계:명'],
+  ['mind', "It is natural to feel anxious about the future.", '미래에 대해 불안을 느끼는 것은 자연스럽다.',
+    'natural:자연스러운:형, anxious:불안한:형, future:미래:명'],
+  ['mind', "Setting small goals can boost your motivation.", '작은 목표를 세우는 것은 동기를 북돋울 수 있다.',
+    'setting>set:세우다, 정하다:동, boost:북돋우다, 높이다:동, motivation:동기 부여:명'],
+  ['mind', "He apologized sincerely for his rude behavior.", '그는 자신의 무례한 행동에 대해 진심으로 사과했다.',
+    'apologized>apologize:사과하다:동, sincerely:진심으로:부, rude:무례한:형, behavior:행동:명'],
+  ['mind', "Patience is the ability to stay calm while waiting.", '인내심은 기다리는 동안 침착함을 유지하는 능력이다.',
+    'patience:인내심:명, ability:능력:명, calm:침착한, 차분한:형'],
+
+  ['health', "A balanced diet provides the nutrients your body needs.", '균형 잡힌 식단은 몸에 필요한 영양소를 제공한다.',
+    'balanced:균형 잡힌:형, diet:식단, 식습관:명, provides>provide:제공하다:동, nutrients>nutrient:영양소:명'],
+  ['health', "Lack of sleep weakens the immune system.", '수면 부족은 면역 체계를 약하게 만든다.',
+    'lack:부족:명, weakens>weaken:약하게 하다:동, immune:면역의:형, system:체계, 시스템:명'],
+  ['health', "Smoking increases the risk of heart disease.", '흡연은 심장병의 위험을 높인다.',
+    'smoking:흡연:명, increases>increase:증가하다, 증가시키다:동, risk:위험:명, heart:심장:명, disease:질병:명'],
+  ['health', "Mental health is as important as physical health.", '정신 건강은 신체 건강만큼 중요하다.',
+    'mental:정신의:형, physical:신체의, 물리적인:형'],
+  ['health', "Doctors recommend at least thirty minutes of exercise a day.", '의사들은 하루에 최소 30분의 운동을 권한다.',
+    'recommend:권하다, 추천하다:동, least:(at least) 최소한:형'],
+  ['health', "The patient recovered quickly after the surgery.", '그 환자는 수술 후 빨리 회복했다.',
+    'patient:환자:명, recovered>recover:회복하다:동, quickly:빨리:부, surgery:수술:명'],
+  ['health', "Some diseases spread through the air.", '어떤 질병은 공기를 통해 퍼진다.',
+    'diseases>disease:질병:명, spread:퍼지다, 퍼뜨리다:동, through:~을 통해:전'],
+  ['health', "Regular checkups can prevent serious illnesses.", '정기 검진은 심각한 병을 예방할 수 있다.',
+    'regular:규칙적인, 정기적인:형, checkups>checkup:건강 검진:명, prevent:예방하다, 막다:동, illnesses>illness:병:명'],
+  ['health', "Obesity has become a global health problem.", '비만은 세계적인 건강 문제가 되었다.',
+    'obesity:비만:명, global:세계적인:형'],
+  ['health', "Laughter is said to relieve pain and stress.", '웃음은 고통과 스트레스를 덜어 준다고 한다.',
+    'laughter:웃음:명, relieve:덜어 주다, 완화하다:동, pain:고통:명'],
+];
 
 /* ===== 데이터 가공 ===== */
 // 뜻 안에 쉼표가 있으므로 "단어:" 패턴 앞에서 나눈다
@@ -451,13 +897,15 @@ function parseWords(str) {
   });
 }
 
-const BUILTIN = RAW.map(([topic, en, ko, w], i) => ({ id: i, topic, en, ko, words: parseWords(w) }));
+// 문장 번호(id)는 기록(본 문장·오답)에 쓰이므로 기초 → 기본 → 심화 순서로 이어 붙인다 (앞 번호는 바뀌지 않음)
+const BUILTIN = [...RAW.map(r => ['e', ...r]), ...RAW_M.map(r => ['m', ...r]), ...RAW_H.map(r => ['h', ...r])]
+  .map(([level, topic, en, ko, w], i) => ({ id: i, level, topic, en, ko, words: parseWords(w) }));
 TOPICS.mine = { name: '내 문장', em: '✏️' };
 
 // 기본 문장 + 내가 추가한 문장(state.custom)으로 문장·단어 목록을 만든다. 문장을 추가/수정하면 다시 부른다.
 let SENTENCES = [], SID = {}, WORDS = {}, WORD_LIST = [], ALL_FORMS = [];
 function rebuildData() {
-  const custom = (state.custom || []).map(c => ({ id: c.id, topic: c.topic, en: c.en, ko: c.ko, custom: true,
+  const custom = (state.custom || []).map(c => ({ id: c.id, level: c.level || '', topic: c.topic, en: c.en, ko: c.ko, custom: true,
     words: c.words.map(w => ({ form: w.form, lemma: w.lemma, meaning: w.meaning, pos: w.pos })) }));
   SENTENCES = BUILTIN.concat(custom);
   SID = {}; SENTENCES.forEach(s => SID[s.id] = s);
@@ -481,7 +929,7 @@ const INTERVAL = [1, 2, 4, 7, 15];  // 상자 1~5에 올라간 뒤 다음 복습
 function load() { try { return JSON.parse(localStorage.getItem(STORE) || '{}'); } catch (e) { return {}; } }
 const defaultState = () => ({
   srs: {}, wrong: {}, wrongSent: {}, seen: {},
-  sIdx: 0, sTopic: 'all', cTopic: 'all', cMode: 'due', qTopic: 'all', qMode: 'blank', dLevel: 'word',
+  level: 'all', sIdx: 0, sTopic: 'all', cTopic: 'all', cMode: 'due', qTopic: 'all', qMode: 'blank', dLevel: 'word',
   log: {},   // 날짜별 학습 기록 { 'YYYY-MM-DD': { n: 푼 문제, ok: 맞힌 문제, nw: 새로 시작한 단어 } }
   goal: 20,  // 하루 목표 문제 수
   custom: [], // 내가 추가한 문장 [{ id: 'c1', topic, en, ko, words: [{ form, lemma, meaning, pos }] }]
@@ -590,9 +1038,30 @@ const $app = document.getElementById('app');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 const topicOpts = sel => `<option value="all"${sel==='all'?' selected':''}>전체 주제</option>` +
   topicEntries().map(([k, t]) => `<option value="${k}"${sel===k?' selected':''}>${t.em} ${t.name}</option>`).join('');
-const wordsOfTopic = t => WORD_LIST.filter(w => t === 'all' || w.uses.some(u => SID[u.sid].topic === t));
-const topicEntries = () => Object.entries(TOPICS).filter(([k]) => SENTENCES.some(s => s.topic === k));
-const sentsOfTopic = t => SENTENCES.filter(s => t === 'all' || s.topic === t);
+// 지금 고른 수준(state.level)에 드는 문장만. 수준이 없는 내 문장('')은 모든 수준에 나온다
+const inLevel = s => !state.level || state.level === 'all' || !s.level || s.level === state.level;
+const wordsOfTopic = t => WORD_LIST.filter(w => w.uses.some(u => { const s = SID[u.sid]; return inLevel(s) && (t === 'all' || s.topic === t); }));
+const topicEntries = () => Object.entries(TOPICS).filter(([k]) => SENTENCES.some(s => s.topic === k && inLevel(s)));
+const sentsOfTopic = t => SENTENCES.filter(s => inLevel(s) && (t === 'all' || s.topic === t));
+function renderLevelBar() {
+  const el = document.getElementById('lvbar'); if (!el) return;
+  const show = ['home', 'sentence', 'cards', 'quiz'].includes(view);
+  el.style.display = show ? '' : 'none';
+  if (!show) return;
+  const cnt = l => SENTENCES.filter(s => !s.custom && (l === 'all' || s.level === l)).length;
+  el.innerHTML = `<div class="seg lv">` +
+    [['all', '전체', '📚', '']].concat(Object.entries(LEVELS).map(([k, v]) => [k, v.name, v.em, v.sub]))
+      .map(([k, n, em, sub]) => `<button class="${(state.level || 'all') === k ? 'on' : ''}" onclick="setLevel('${k}')" title="문장 ${cnt(k)}개">${em} ${n}${sub ? `<small>${sub}</small>` : ''}</button>`).join('') +
+    `</div>`;
+}
+function setLevel(l) {
+  state.level = l;
+  const has = t => t === 'all' || sentsOfTopic(t).length > 0;
+  if (!has(state.sTopic)) state.sTopic = 'all';
+  if (!has(state.cTopic)) state.cTopic = 'all';
+  if (!has(state.qTopic)) state.qTopic = 'all';
+  state.sIdx = 0; save(); go(view);
+}
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const tokens = en => en.match(/[A-Za-z']+|[^A-Za-z']+/g);
 function highlight(en, form) {
@@ -607,6 +1076,7 @@ function updateBadge() {
 let view = 'home';
 function go(v) {
   view = v;
+  renderLevelBar();
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.view === v));
   if ('speechSynthesis' in window) speechSynthesis.cancel();
   ({ home: renderHome, sentence: renderSentence, cards: startCards, quiz: () => startQuiz('topic'), wrong: renderWrong, stats: renderStats, manage: renderManage })[v]();
@@ -616,16 +1086,17 @@ document.querySelectorAll('nav button').forEach(b => b.onclick = () => go(b.data
 
 /* ===== 홈 ===== */
 function renderHome() {
-  const knownCnt = WORD_LIST.filter(w => isKnown(w.key)).length;
-  const dueCnt = WORD_LIST.filter(w => isDue(w.key)).length;
-  const newCnt = WORD_LIST.filter(w => !state.srs[w.key]).length;
+  const WL = wordsOfTopic('all'), SL = sentsOfTopic('all');
+  const knownCnt = WL.filter(w => isKnown(w.key)).length;
+  const dueCnt = WL.filter(w => isDue(w.key)).length;
+  const newCnt = WL.filter(w => !state.srs[w.key]).length;
   const wrongCnt = Object.keys(state.wrong).length + Object.keys(state.wrongSent).length;
-  const box = [0, 1, 2, 3, 4, 5].map(b => WORD_LIST.filter(w => boxOf(w.key) === b).length);
-  const seenCnt = Object.keys(state.seen).length;
+  const box = [0, 1, 2, 3, 4, 5].map(b => WL.filter(w => boxOf(w.key) === b).length);
+  const seenCnt = SL.filter(s => state.seen[s.id]).length;
   $app.innerHTML = `
     <div class="stats">
-      <div class="card stat"><b>${seenCnt}/${SENTENCES.length}</b><span class="muted">본 문장</span></div>
-      <div class="card stat"><b>${knownCnt}/${WORD_LIST.length}</b><span class="muted">외운 단어</span></div>
+      <div class="card stat"><b>${seenCnt}/${SL.length}</b><span class="muted">본 문장</span></div>
+      <div class="card stat"><b>${knownCnt}/${WL.length}</b><span class="muted">외운 단어</span></div>
       <div class="card stat"><b>${dueCnt}</b><span class="muted">오늘 복습</span></div>
     </div>
     <div class="cta">
@@ -1206,7 +1677,7 @@ function renderStats() {
 // 처음 보는 단어 중 외울 필요가 적은 단어는 체크를 빼 둔다
 const STOP = new Set("a an the is am are was were be been i it to at in on of and or do does did not don't i'm it's let's".split(' '));
 let draft = null, flash = '';
-function newDraft() { draft = { id: null, en: '', ko: '', topic: 'mine', rows: [] }; }
+function newDraft() { draft = { id: null, en: '', ko: '', topic: 'mine', level: LEVELS[state.level] ? state.level : '', rows: [] }; }
 function guessRow(f) {
   const k = ALL_FORMS.find(x => x.form === f);
   if (k) return { form: f, lemma: k.lemma, meaning: WORDS[k.key].meaning, pos: k.pos, on: true };
@@ -1234,6 +1705,10 @@ function renderManage() {
       <label class="fl">주제<select id="mTopic" class="inp">
         ${Object.entries(TOPICS).map(([k, t]) => `<option value="${k}"${draft.topic === k ? ' selected' : ''}>${t.em} ${t.name}</option>`).join('')}
       </select></label>
+      <label class="fl">수준<select id="mLevel" class="inp">
+        <option value="">모든 수준에 보이기</option>
+        ${Object.entries(LEVELS).map(([k, v]) => `<option value="${k}"${draft.level === k ? ' selected' : ''}>${v.em} ${v.name} (${v.sub})</option>`).join('')}
+      </select></label>
       <button class="btn" onclick="splitDraft()">단어 나누기 ↓</button>
       ${draft.rows.length ? `
         <table class="ed" id="mRows">
@@ -1258,7 +1733,7 @@ function renderManage() {
     <div class="card list">
       ${mine.length ? mine.map(c => `<div class="item">
           <button class="spk" onclick="speak(SID['${c.id}'].en)">🔊</button>
-          <div class="grow"><b>${esc(c.en)}</b><div class="muted">${esc(c.ko)} · ${TOPICS[c.topic] ? TOPICS[c.topic].em + ' ' + TOPICS[c.topic].name : ''} · 단어 ${c.words.length}개</div></div>
+          <div class="grow"><b>${esc(c.en)}</b><div class="muted">${esc(c.ko)} · ${TOPICS[c.topic] ? TOPICS[c.topic].em + ' ' + TOPICS[c.topic].name : ''}${LEVELS[c.level] ? ' · ' + LEVELS[c.level].name : ''} · 단어 ${c.words.length}개</div></div>
           <button class="btn" style="padding:6px 10px" onclick="editCustom('${c.id}')">수정</button>
           <button class="x" title="삭제" onclick="deleteCustom('${c.id}')">🗑</button>
         </div>`).join('') : '<p class="muted" style="padding:8px">아직 추가한 문장이 없어요. 추가한 문장은 문장 보기·카드·퀴즈에 모두 나와요.</p>'}
@@ -1310,6 +1785,7 @@ function renderManage() {
   en.onchange = () => { if (draft.en.trim()) splitDraft(); };
   ko.oninput = () => { draft.ko = ko.value; };
   tp.onchange = () => { draft.topic = tp.value; };
+  const lvSel = document.getElementById('mLevel'); lvSel.onchange = () => { draft.level = lvSel.value; };
   const tb = document.getElementById('mRows');
   if (tb) {
     const upd = e => {
@@ -1335,11 +1811,11 @@ function saveDraft() {
   if (miss.length) { renderManage(); return alert('뜻을 써 주세요: ' + miss.map(r => r.form).join(', ')); }
   const words = rows.map(r => ({ form: r.form, lemma: r.lemma.trim().toLowerCase(), meaning: r.meaning.trim(), pos: r.pos }));
   if (draft.id) {
-    Object.assign(state.custom.find(c => c.id === draft.id), { topic: draft.topic, en, ko, words });
+    Object.assign(state.custom.find(c => c.id === draft.id), { topic: draft.topic, level: draft.level || '', en, ko, words });
     flash = '✔ 문장을 수정했어요.';
   } else {
     state.customSeq = (state.customSeq || 0) + 1;
-    state.custom.push({ id: 'c' + state.customSeq, topic: draft.topic, en, ko, words });
+    state.custom.push({ id: 'c' + state.customSeq, topic: draft.topic, level: draft.level || '', en, ko, words });
     flash = `✔ 추가했어요! "${TOPICS[draft.topic].name}" 주제의 문장·카드·퀴즈에 나와요.`;
   }
   rebuildData(); save(); newDraft(); renderManage();
@@ -1347,7 +1823,7 @@ function saveDraft() {
 }
 function editCustom(id) {
   const c = state.custom.find(c => c.id === id);
-  draft = { id, en: c.en, ko: c.ko, topic: c.topic, rows: c.words.map(w => Object.assign({ on: true }, w)) };
+  draft = { id, en: c.en, ko: c.ko, topic: c.topic, level: c.level || '', rows: c.words.map(w => Object.assign({ on: true }, w)) };
   syncRows();
   draft.rows.forEach(r => { if (!c.words.some(w => w.form === r.form)) r.on = false; });
   flash = ''; renderManage(); window.scrollTo(0, 0);
